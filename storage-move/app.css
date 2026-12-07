@@ -334,6 +334,32 @@ input:focus {
 
 .hint { margin: 8px 0 4px; }
 
+.quote-group { margin-top: 14px; }
+
+.quote-group > span {
+  display: block;
+  margin-bottom: 4px;
+  color: #5c6b80;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.quote-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.quote-links a {
+  color: var(--navy, #0a1628);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .check {
   display: flex;
   align-items: center;

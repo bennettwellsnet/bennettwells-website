@@ -250,10 +250,159 @@
     $("rates-summary").textContent = "Edit rental rates · " + vehicle.name + " $" + $("vDaily").value + "/day · " +
       truck.name + " $" + $("tDaily").value + "/day + $" + Number($("tPerMile").value).toFixed(2) + "/mi";
 
+    fillQuoteLinks();
     var view = H.present(H.calculate(readInputs()));
     renderVerdict(view);
     renderBreakdown(view);
     save();
+  }
+
+  var STATE_NAMES = {
+    AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado",
+    CT: "Connecticut", DE: "Delaware", DC: "DC", FL: "Florida", GA: "Georgia", HI: "Hawaii",
+    ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky",
+    LA: "Louisiana", ME: "Maine", MD: "Maryland", MA: "Massachusetts", MI: "Michigan",
+    MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana", NE: "Nebraska",
+    NV: "Nevada", NH: "New-Hampshire", NJ: "New-Jersey", NM: "New-Mexico", NY: "New-York",
+    NC: "North-Carolina", ND: "North-Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon",
+    PA: "Pennsylvania", RI: "Rhode-Island", SC: "South-Carolina", SD: "South-Dakota",
+    TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington",
+    WV: "West-Virginia", WI: "Wisconsin", WY: "Wyoming", PR: "Puerto-Rico"
+  };
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+  function shiftDate(days) {
+    var date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + days);
+    return date;
+  }
+
+  function isoDate(date) {
+    return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate());
+  }
+
+  function usDate(date) {
+    return pad2(date.getMonth() + 1) + "/" + pad2(date.getDate()) + "/" + date.getFullYear();
+  }
+
+  function partySize() {
+    var count = Math.round(fieldNumber("people", 1));
+    if (count < 1) return 1;
+    if (count > 9) return 9;
+    return count;
+  }
+
+  function legDays() {
+    var miles = fieldNumber("miles", 0);
+    var perDay = fieldNumber("milesPerDay", 450);
+    if (perDay < 50) perDay = 450;
+    if (miles <= 0) return 1;
+    return Math.max(1, Math.ceil(miles / perDay));
+  }
+
+  function kayakSlug(label) {
+    var text = String(label || "").trim();
+    var comma = text.indexOf(",");
+    var city = (comma === -1 ? text : text.slice(0, comma)).replace(/\./g, "").trim().replace(/\s+/g, "-");
+    var region = comma === -1 ? "" : text.slice(comma + 1).trim().replace(/\./g, "");
+    var full = STATE_NAMES[region.toUpperCase()] || region.replace(/\s+/g, "-");
+    return encodeURIComponent(full ? city + "-" + full : city);
+  }
+
+  function flightSearchUrl(oneWay) {
+    var home = $("home").value.trim() || "home";
+    var storage = $("storage").value.trim() || "the storage unit";
+    var start = isoDate(shiftDate(14));
+    var people = partySize();
+    var who = people === 1 ? "" : " for " + people + " adults";
+    var query;
+    if (oneWay) query = "one way flights from " + home + " to " + storage + " on " + start + who;
+    else {
+      var end = isoDate(shiftDate(14 + Math.max(2, fieldNumber("packDays", 0) + 1)));
+      query = "round trip flights from " + home + " to " + storage + " on " + start + " through " + end + who;
+    }
+    return "https://www.google.com/travel/flights?q=" + encodeURIComponent(query) + "&hl=en&gl=us&curr=USD";
+  }
+
+  function carSearchUrl(oneWay) {
+    var home = kayakSlug($("home").value);
+    var storage = kayakSlug($("storage").value);
+    var start = isoDate(shiftDate(14));
+    var end = isoDate(shiftDate(14 + (oneWay ? legDays() : Math.max(legDays() * 2, 1))));
+    var pickup = oneWay ? storage : home;
+    var dropoff = oneWay ? home : home;
+    return "https://www.kayak.com/cars/" + pickup + "/" + dropoff + "/" + start + "/" + end;
+  }
+
+  function fillQuoteLinks() {
+    $("quote-flight-rt").href = flightSearchUrl(false);
+    $("quote-flight-ow").href = flightSearchUrl(true);
+    $("quote-car-rt").href = carSearchUrl(false);
+    $("quote-car-ow").href = carSearchUrl(true);
+  }
+
+  function openUhaul(oneWay, event) {
+    var home = $("home").value.trim();
+    var storage = $("storage").value.trim();
+    var pickup = oneWay ? storage : home;
+    var dropoff = oneWay ? home : "";
+    if (!pickup) return;
+    if (event) event.preventDefault();
+    var win = window.open("", "_blank");
+    if (!win) {
+      $("lookup-status").textContent = "Allow pop-ups to open U-Haul.";
+      return;
+    }
+    var doc = win.document;
+    doc.open();
+    doc.write("<!DOCTYPE html><title>Opening U-Haul</title><p>Opening U-Haul…</p>");
+    doc.close();
+    var form = doc.createElement("form");
+    form.method = "POST";
+    form.action = "https://www.uhaul.com/EquipmentSearch/";
+    var fields = {
+      PickupLocation: pickup,
+      DropoffLocation: dropoff,
+      PickupDate: usDate(shiftDate(14)),
+      Scenario: "TruckOnly",
+      IsActionFrom: "False",
+      Latitude: "0",
+      Longitude: "0",
+      IsAirMessageBeNextDay: "False"
+    };
+    Object.keys(fields).forEach(function (name) {
+      var input = doc.createElement("input");
+      input.type = "hidden";
+      input.name = name;
+      input.value = fields[name];
+      form.appendChild(input);
+    });
+    doc.body.appendChild(form);
+    form.submit();
+    // Reading location throws as soon as the POST starts, not when the
+    // session cookie is stored. Wait after that, then open the rates page.
+    var started = Date.now();
+    var crossedAt = 0;
+    var timer = setInterval(function () {
+      if (win.closed) {
+        clearInterval(timer);
+        return;
+      }
+      if (!crossedAt) {
+        try {
+          void win.location.href;
+        } catch (err) {
+          crossedAt = Date.now();
+        }
+      }
+      var sinceCross = crossedAt ? Date.now() - crossedAt : 0;
+      if ((crossedAt && sinceCross >= 2200) || Date.now() - started > 7000) {
+        clearInterval(timer);
+        win.location.href = "https://www.uhaul.com/Reservations/RatesTrucks/";
+      }
+    }, 200);
   }
 
   function renderVerdict(view) {
@@ -700,6 +849,8 @@
     render();
   });
   $("lookup").addEventListener("click", lookup);
+  $("quote-uhaul-rt").addEventListener("click", function (event) { openUhaul(false, event); });
+  $("quote-uhaul-ow").addEventListener("click", function (event) { openUhaul(true, event); });
   $("reset").addEventListener("click", resetExample);
 
   watchPlace("home", "home-list", function (place) { homePlace = place; });
