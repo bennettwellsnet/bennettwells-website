@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keep or Replace · Store it or sell it | Bennett Wells</title>
+<meta name="description" content="Moving to a new place? Compare paying for a storage unit and a move against selling your things now and buying them again. See which items are worth keeping and how long storage stays worth it.">
+<link rel="canonical" href="https://bennettwells.net/keep-or-replace/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bennett Wells">
+<meta property="og:title" content="Keep or Replace · Store it or sell it">
+<meta property="og:description" content="Storage rent and a move, against selling now and buying again. Find out which things are worth keeping.">
+<meta property="og:url" content="https://bennettwells.net/keep-or-replace/">
+<meta property="og:image" content="https://bennettwells.net/og-image.png">
+<link rel="icon" href="/keep-or-replace/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/keep-or-replace/app.css">
+</head>
+<body>
+<a class="skip" href="#verdict">Skip to the result</a>
+
+<nav class="navbar scrolled" id="navbar">
+<a href="/" class="nav-logo">BW</a>
+<div class="nav-links" id="navLinks">
+<a href="/#about">About</a>
+<a href="/#expertise">Expertise</a>
+<a href="/#projects">Work</a>
+<a href="/projects">Lab</a>
+<a href="/#contact">Contact</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+<span></span><span></span><span></span>
+</button>
+</nav>
+
+<header class="kr-hero">
+<div class="kr-hero-bg"></div>
+<div class="kr-hero-grid"></div>
+<div class="kr-hero-inner">
+<a href="/projects" class="back-link">Back to the Lab</a>
+<p class="hero-eyebrow">Lab</p>
+<h1>Keep or Replace</h1>
+<p class="dek">Moving, with time in between? Every month in a storage unit and every mile on a truck adds to the cost of keeping your things. Compare that with selling now and buying again at the new place, item by item. Find out what is worth keeping, and for how long.</p>
+</div>
+</header>
+
+<main class="kr">
+<div class="layout">
+<form id="planner" class="panel" autocomplete="off">
+<h2>The gap</h2>
+<p class="lead">How long your things sit in storage before the new place is ready, and what it costs to get them there. Every rate is a stand-in until you replace it.</p>
+
+<fieldset>
+<legend>Time in storage</legend>
+<label for="months">Months in storage <span>until the new place</span></label>
+<div class="range-row">
+<input id="months" name="months" type="range" min="0" max="48" step="1" value="12" aria-describedby="months-out">
+<input id="monthsNum" type="number" inputmode="numeric" min="0" max="120" step="1" value="12" aria-label="Months in storage">
+</div>
+<p class="hint" id="months-out"></p>
+</fieldset>
+
+<fieldset>
+<legend>Storage unit</legend>
+<p class="hint" id="unit-pick"></p>
+<details class="rates" id="unit-rates">
+<summary>Edit monthly rent by unit size</summary>
+<div class="unit-grid" id="unit-grid"></div>
+<p class="hint">Rent is the street rate. Capacity is the usable cubic feet, about three quarters of an 8&nbsp;ft tall unit.</p>
+</details>
+<div class="pair">
+<div>
+<label for="rentRaise">Rent increase <span>per year</span></label>
+<div class="money"><span aria-hidden="true">%</span><input id="rentRaise" type="number" inputmode="decimal" min="0" max="50" step="0.5"></div>
+</div>
+<div>
+<label for="insurance">Insurance <span>per month</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="insurance" type="number" inputmode="decimal" min="0" step="1"></div>
+</div>
+</div>
+<div class="pair">
+<div>
+<label for="adminFee">Admin fee and lock <span>once</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="adminFee" type="number" inputmode="decimal" min="0" step="1"></div>
+</div>
+<div>
+<label for="moveIn">Loading the unit <span>truck and help</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="moveIn" type="number" inputmode="decimal" min="0" step="1"></div>
+</div>
+</div>
+</fieldset>
+
+<fieldset>
+<legend>The move</legend>
+<div class="pair">
+<div>
+<label for="miles">Miles <span>unit to new home</span></label>
+<input id="miles" type="number" inputmode="decimal" min="0" max="10000" step="10">
+</div>
+<div>
+<label for="tripCost">Your trip <span>to meet the load</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="tripCost" type="number" inputmode="decimal" min="0" step="1"></div>
+</div>
+</div>
+<div class="pair">
+<div>
+<label for="freightBase">Freight base <span>per cu ft</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="freightBase" type="number" inputmode="decimal" min="0" step="0.05"></div>
+</div>
+<div>
+<label for="freightPerK">Per 1,000 miles <span>per cu ft</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="freightPerK" type="number" inputmode="decimal" min="0" step="0.05"></div>
+</div>
+</div>
+<p class="hint" id="freight-out"></p>
+<label for="moveQuote">Moving quote for the whole list <span>optional, replaces the freight rate</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="moveQuote" type="number" inputmode="decimal" min="0" step="1"></div>
+<p class="hint">Have a PODS, U-Pack, or mover quote for everything? Type it here and it is split by volume. To price a drive yourself, try <a href="/storage-move/">Storage Haul</a>.</p>
+<div class="pair">
+<div>
+<label for="carCuft">Rides in your car <span>cu ft</span></label>
+<input id="carCuft" type="number" inputmode="numeric" min="0" max="400" step="5">
+</div>
+<div class="check-cell">
+<label class="check"><input id="skipUnit" type="checkbox"> No unit if it all fits in the car</label>
+</div>
+</div>
+<p class="hint">A sedan trunk and back seat hold about 30 cu ft. A loaded SUV holds about 60.</p>
+</fieldset>
+
+<fieldset>
+<legend>Selling and buying again</legend>
+<div class="pair">
+<div>
+<label for="sellKeep">You pocket <span>of the sale price</span></label>
+<div class="money"><span aria-hidden="true">%</span><input id="sellKeep" type="number" inputmode="decimal" min="0" max="100" step="5"></div>
+</div>
+<div>
+<label for="buyPct">Buy again at <span>of new price</span></label>
+<div class="money"><span aria-hidden="true">%</span><input id="buyPct" type="number" inputmode="decimal" min="0" max="200" step="5"></div>
+</div>
+</div>
+<p class="hint">You pocket less than the asking price after haggling, listing fees, and the things that never sell. Buy again below 100% if you would shop used or on sale.</p>
+<label for="priceGrowth">Prices rise <span>per year</span></label>
+<div class="money"><span aria-hidden="true">%</span><input id="priceGrowth" type="number" inputmode="decimal" min="-20" max="30" step="0.5"></div>
+</fieldset>
+
+<div class="form-actions">
+<button type="button" class="linkish" id="reset">Reset the example</button>
+</div>
+</form>
+
+<div class="output">
+<section id="verdict" class="verdict" aria-live="polite"></section>
+<section class="chart-box" aria-labelledby="chart-title">
+<h3 id="chart-title">Cost by months in storage</h3>
+<p class="bar-caption" id="chart-caption"></p>
+<div id="chart"></div>
+<div class="legend" id="legend"></div>
+</section>
+<div id="plans" class="cards"></div>
+</div>
+</div>
+
+<section class="panel items-panel" aria-labelledby="items-title">
+<div class="items-head">
+<div>
+<h2 id="items-title">Your things</h2>
+<p class="lead">List the big things, and group the small ones into boxes. Mark what you would never sell. The answer column updates as you type.</p>
+</div>
+<p class="items-total" id="items-total"></p>
+</div>
+<div class="item-grid" role="table" aria-label="Your things">
+<div class="item-row item-headrow" role="row">
+<span role="columnheader">Item</span>
+<span role="columnheader">Cu ft</span>
+<span role="columnheader">New price</span>
+<span role="columnheader">Sells for</span>
+<span role="columnheader">Never sell</span>
+<span role="columnheader">Keep it</span>
+<span role="columnheader">Replace it</span>
+<span role="columnheader">Answer</span>
+<span role="columnheader"><span class="sr">Remove</span></span>
+</div>
+<div id="item-rows"></div>
+</div>
+<div class="add-row">
+<label for="preset" class="sr">Add an item</label>
+<select id="preset"></select>
+<button type="button" class="lookup add-btn" id="add">Add item</button>
+</div>
+<p class="hint">Keep it is what this item adds to the bill: its freight, plus rent only when it pushes you into a bigger unit. Replace it is the price to buy it again, less what you get for selling it now. The note under each answer says how long storage can run before the answer flips.</p>
+</section>
+
+<details class="method">
+<summary>How the numbers work</summary>
+<div class="method-body">
+<p>Three plans. Keep everything stores and moves every item on the list. Bare minimum keeps only what you marked never sell, sells the rest now, and buys it again at the new place. Best mix keeps an item only when storing and moving it costs less than replacing it.</p>
+<p>The unit is the smallest size that holds what you keep. Usable space is about three quarters of an 8&nbsp;ft tall unit. If the list outgrows a 10×30, it rents more than one. Rent goes up by the yearly increase after each full year. Insurance is monthly. The admin fee and the cost to load the unit happen once, and only if you rent a unit.</p>
+<p>The move is a freight rate per cubic foot: a base plus an amount per 1,000 miles. Your own trip to meet the load is added once. If you type a quote for the whole list, it replaces the rate and is split by volume. Whatever fits in your car rides free. If everything you keep fits, there is no unit and no freight.</p>
+<p>Replacing an item costs its new price, times the buy-again percentage, raised by the yearly price increase for the time you wait. What you pocket from selling it now comes off that.</p>
+<p>Units come in steps, so rent is not split evenly. Keep it in the item list is what that one item adds to the best mix: its freight, and more rent only if it is what pushes you into a bigger unit. Selling one bookcase rarely saves rent. Selling enough to drop from a 10×10 to a 5×10 does. Best mix tries every single swap from three starting points until no swap saves money, so it always costs the same as or less than the other two plans.</p>
+<p>The note under each answer comes from running the best mix at every month from 0 to 72. It shows the month where that item would switch from keep to sell.</p>
+<p>Your time, the hassle of selling, wear in storage, and what something means to you stay out of the math. Mark those things never sell. Your list is saved in this browser only.</p>
+<p>This is a planning estimate. It is not a quote from a storage company, a mover, or a store.</p>
+</div>
+</details>
+</main>
+
+<footer>
+<div class="footer-inner">
+<span class="footer-logo">Bennett Wells</span>
+<span>© 2026</span>
+</div>
+</footer>
+
+<noscript><p class="noscript">Keep or Replace needs JavaScript to compare the plans.</p></noscript>
+<script src="/keep-or-replace/calc.js"></script>
+<script src="/keep-or-replace/app.js"></script>
+<script>
+document.getElementById("navToggle").addEventListener("click", function () {
+  document.getElementById("navLinks").classList.toggle("open");
+  document.getElementById("navToggle").classList.toggle("active");
+});
+</script>
+</body>
+</html>
