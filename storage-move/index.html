@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Storage Haul · Fly, drive, or truck | Bennett Wells</title>
+<meta name="description" content="Compare the cost of bringing a remote storage unit home: fly and ship, drive both ways, or fly there and drive back. Price a rental vehicle against a truck.">
+<link rel="canonical" href="https://bennettwells.net/storage-move/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bennett Wells">
+<meta property="og:title" content="Storage Haul · Fly, drive, or truck">
+<meta property="og:description" content="A storage unit in another city, and the contents coming home. Compare flights, a rental vehicle, and a truck.">
+<meta property="og:url" content="https://bennettwells.net/storage-move/">
+<meta property="og:image" content="https://bennettwells.net/og-image.png">
+<link rel="icon" href="/storage-move/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/storage-move/app.css">
+</head>
+<body>
+<a class="skip" href="#verdict">Skip to the result</a>
+
+<nav class="navbar scrolled" id="navbar">
+<a href="/" class="nav-logo">BW</a>
+<div class="nav-links" id="navLinks">
+<a href="/#about">About</a>
+<a href="/#expertise">Expertise</a>
+<a href="/#projects">Work</a>
+<a href="/projects">Lab</a>
+<a href="/#contact">Contact</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+<span></span><span></span><span></span>
+</button>
+</nav>
+
+<header class="haul-hero">
+<div class="haul-hero-bg"></div>
+<div class="haul-hero-grid"></div>
+<div class="haul-hero-inner">
+<a href="/projects" class="back-link">Back to the Lab</a>
+<p class="hero-eyebrow">Lab</p>
+<h1>Storage Haul</h1>
+<p class="dek">A storage unit in another city, and the contents coming home. Compare a round-trip flight plus shipping, driving both ways, and flying there to drive the load back. Then price a rental vehicle against a truck.</p>
+</div>
+</header>
+
+<main class="haul">
+<div class="layout">
+<form id="planner" class="panel">
+<h2>The trip</h2>
+<p class="lead">The cities start as an example, Richmond to Denver. Look up your own route or type the miles. Every rate is a stand-in until you replace it.</p>
+
+<fieldset>
+<legend>Route</legend>
+<div class="place">
+<label for="home">Home <span>where the load is going</span></label>
+<input id="home" name="home" type="text" autocomplete="off" spellcheck="false" value="Richmond, VA" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="home-list">
+<ul id="home-list" class="places" role="listbox" hidden></ul>
+</div>
+<div class="place">
+<label for="storage">Storage unit</label>
+<input id="storage" name="storage" type="text" autocomplete="off" spellcheck="false" value="Denver, CO" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="storage-list">
+<ul id="storage-list" class="places" role="listbox" hidden></ul>
+</div>
+<button type="button" class="lookup" id="lookup">Look up driving distance</button>
+<p id="lookup-status" class="status" role="status">Preset distance, about 30 hours of driving. Look it up to replace it.</p>
+<div class="pair">
+<div>
+<label for="miles">One-way miles</label>
+<input id="miles" name="miles" type="number" inputmode="decimal" min="0" max="10000" step="1" value="1672">
+</div>
+<div>
+<label for="milesPerDay">Miles in a driving day</label>
+<input id="milesPerDay" name="milesPerDay" type="number" inputmode="decimal" min="50" max="1200" step="10" value="450">
+</div>
+</div>
+</fieldset>
+
+<fieldset>
+<legend>Unit and party</legend>
+<div class="choice">
+<span id="unit-label">Unit size</span>
+<div class="segment" id="unit-choices" role="group" aria-labelledby="unit-label"></div>
+</div>
+<div class="pair">
+<div>
+<label for="packDays">Days at the unit</label>
+<input id="packDays" name="packDays" type="number" inputmode="numeric" min="0" max="30" step="1" value="2">
+</div>
+<div>
+<label for="people">People traveling</label>
+<input id="people" name="people" type="number" inputmode="numeric" min="1" max="12" step="1" value="1">
+</div>
+</div>
+<p class="hint">Days at the unit are full days of packing, added to the drive. Set this to 0 if you will load up and leave the day you arrive.</p>
+</fieldset>
+
+<fieldset>
+<legend>What you rent</legend>
+<div class="choice">
+<span id="vehicle-label">Passenger vehicle</span>
+<div class="segment" id="vehicle-choices" role="group" aria-labelledby="vehicle-label"></div>
+</div>
+<div class="load-row">
+<label for="vehicleLoads">Vehicle loads</label>
+<input id="vehicleLoads" name="vehicleLoads" type="number" inputmode="numeric" min="1" max="40" step="1" value="4">
+<button type="button" class="linkish" id="vehicle-suggest" hidden>Use the suggested loads</button>
+</div>
+<div class="choice">
+<span id="truck-label">Truck</span>
+<div class="segment" id="truck-choices" role="group" aria-labelledby="truck-label"></div>
+</div>
+<div class="load-row">
+<label for="truckLoads">Truck loads</label>
+<input id="truckLoads" name="truckLoads" type="number" inputmode="numeric" min="1" max="40" step="1" value="1">
+<button type="button" class="linkish" id="truck-suggest" hidden>Use the suggested loads</button>
+</div>
+<p class="hint" id="load-hint">Loads are a guess for a full unit of that size. A 10×10 is often one 15 ft truck and several trips in an SUV.</p>
+</fieldset>
+
+<fieldset>
+<legend>Fares, fuel, and lodging</legend>
+<div class="pair">
+<div>
+<label for="airfareRt">Round-trip airfare <span>per person</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="airfareRt" name="airfareRt" type="number" inputmode="decimal" min="0" step="1" value="540"></div>
+</div>
+<div>
+<label for="airfareOw">One-way airfare <span>per person</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="airfareOw" name="airfareOw" type="number" inputmode="decimal" min="0" step="1" value="330"></div>
+</div>
+</div>
+<p class="hint"><span id="fare-note">Distance stand-in, not a live fare. </span><button type="button" class="linkish" id="use-fares">Use the distance estimate</button></p>
+<div>
+<label for="shipping">Shipping quote</label>
+<div class="money"><span aria-hidden="true">$</span><input id="shipping" name="shipping" type="number" inputmode="decimal" min="0" step="1" value="6216"></div>
+</div>
+<p class="hint"><span id="ship-note">Stand-in for the containers. </span>Paste a PODS, U-Pack, or freight quote. <button type="button" class="linkish" id="use-shipping">Use the distance estimate</button></p>
+<div class="pair">
+<div>
+<label for="fuel">Fuel price <span>per gallon</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="fuel" name="fuel" type="number" inputmode="decimal" min="0" step="0.01" value="3.45"></div>
+</div>
+<div>
+<label for="lodging">Lodging <span>per night, one room</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="lodging" name="lodging" type="number" inputmode="decimal" min="0" step="1" value="140"></div>
+</div>
+</div>
+<label class="check"><input id="lodgingOn" name="lodgingOn" type="checkbox" checked> Include lodging</label>
+<div class="pair">
+<div>
+<label for="tax">Rental tax</label>
+<div class="money"><span aria-hidden="true">%</span><input id="tax" name="tax" type="number" inputmode="decimal" min="0" max="40" step="0.1" value="12"></div>
+</div>
+<div>
+<label for="extras">Tolls and extras <span>driving plans only</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="extras" name="extras" type="number" inputmode="decimal" min="0" step="1" value="0"></div>
+</div>
+</div>
+</fieldset>
+
+<details class="rates" id="rates">
+<summary id="rates-summary">Edit rental rates</summary>
+<div class="rate-grid">
+<div>
+<h3>Passenger vehicle</h3>
+<label for="vDaily">Daily rate</label>
+<div class="money"><span aria-hidden="true">$</span><input id="vDaily" type="number" min="0" step="1" value="84"></div>
+<label for="vDrop">One-way drop fee</label>
+<div class="money"><span aria-hidden="true">$</span><input id="vDrop" type="number" min="0" step="1" value="250"></div>
+<label for="vQuote">One-way quote <span>replaces daily + drop</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="vQuote" type="number" min="0" step="1" value="0"></div>
+<div class="pair">
+<div>
+<label for="vMpg">MPG</label>
+<input id="vMpg" type="number" min="1" step="0.1" value="24">
+</div>
+<div>
+<label for="vSeats">Seats</label>
+<input id="vSeats" type="number" min="1" max="12" step="1" value="5">
+</div>
+</div>
+<label class="check"><input id="vQuoteFuel" type="checkbox"> One-way quote includes fuel</label>
+</div>
+<div>
+<h3>Truck</h3>
+<label for="tDaily">Round-trip daily rate</label>
+<div class="money"><span aria-hidden="true">$</span><input id="tDaily" type="number" min="0" step="1" value="40"></div>
+<label for="tPerMile">Round-trip mileage</label>
+<div class="money"><span aria-hidden="true">$</span><input id="tPerMile" type="number" min="0" step="0.01" value="1.39"></div>
+<label for="tOwBase">One-way base</label>
+<div class="money"><span aria-hidden="true">$</span><input id="tOwBase" type="number" min="0" step="1" value="400"></div>
+<label for="tOwPerMile">One-way mileage</label>
+<div class="money"><span aria-hidden="true">$</span><input id="tOwPerMile" type="number" min="0" step="0.01" value="1.89"></div>
+<label for="tQuote">One-way quote <span>replaces base + mileage</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="tQuote" type="number" min="0" step="1" value="0"></div>
+<div class="pair">
+<div>
+<label for="tMpg">MPG</label>
+<input id="tMpg" type="number" min="1" step="0.1" value="10">
+</div>
+<div>
+<label for="tSeats">Seats</label>
+<input id="tSeats" type="number" min="1" max="8" step="1" value="3">
+</div>
+</div>
+<label class="check"><input id="tQuoteFuel" type="checkbox"> One-way quote includes fuel</label>
+</div>
+</div>
+<p class="hint">Truck mileage is on top of the fuel you buy. Round-trip rates look like an in-town rental. One-way rates are a lane stand-in, not a company quote.</p>
+</details>
+
+<div class="form-actions">
+<button type="button" class="linkish" id="reset">Reset the example</button>
+</div>
+</form>
+
+<div class="output">
+<section id="verdict" class="verdict" aria-live="polite"></section>
+<div id="breakdown"></div>
+</div>
+</div>
+
+<details class="method">
+<summary>How the numbers work</summary>
+<div class="method-body">
+<p>Five plans: fly both ways and ship the contents, drive a passenger vehicle both ways, drive a truck both ways, fly there and drive a passenger vehicle back, or fly there and drive a truck back.</p>
+<p>Days at the unit are added to the time on the road. Short out-and-backs share days when the miles fit in your daily pace. A leg longer than one driving day adds a hotel night for each extra day on that leg. Lodging is one room. If more than two people are going, raise the nightly rate.</p>
+<p>Drive both ways keeps the rental the whole trip. Miles are the one-way distance, times two, times the number of loads. Fly there and drive back buys one-way tickets out. Anyone who does not fit in the cab also flies home. That rental is one-way, and it is priced for the drive home, not the days you spend packing. Extra loads add the miles to go back to the unit.</p>
+<p>A passenger vehicle is a daily rate, plus a drop fee if it is one-way. A truck round trip is a daily rate plus a per-mile charge, and you still buy fuel. A truck one-way is a base plus per-mile stand-in until you paste a quote. Rental tax applies to the rental only.</p>
+<p>Loads are a guess from the unit size. Fares and the shipping figure follow the distance until you edit them. Tolls, food, insurance, and your time stay out unless you type them under tolls and extras. Distance lookup uses OpenStreetMap and the public OSRM server. If it fails, type the miles.</p>
+<p>This is a planning estimate. It is not a quote from an airline, a rental company, or a freight carrier.</p>
+</div>
+</details>
+</main>
+
+<footer>
+<div class="footer-inner">
+<span class="footer-logo">Bennett Wells</span>
+<span>© 2026</span>
+</div>
+</footer>
+
+<noscript><p class="noscript">Storage Haul needs JavaScript to compare the plans.</p></noscript>
+<script src="/storage-move/calc.js"></script>
+<script src="/storage-move/app.js"></script>
+<script>
+document.getElementById("navToggle").addEventListener("click", function () {
+  document.getElementById("navLinks").classList.toggle("open");
+  document.getElementById("navToggle").classList.toggle("active");
+});
+</script>
+</body>
+</html>

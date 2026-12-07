@@ -66,7 +66,7 @@
 
   <url>
     <loc>https://bennettwells.net/projects</loc>
-    <lastmod>2026-08-23</lastmod>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -137,6 +137,13 @@
   <url>
     <loc>https://bennettwells.net/devices</loc>
     <lastmod>2026-08-03</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bennettwells.net/storage-move</loc>
+    <lastmod>2026-12-07</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>

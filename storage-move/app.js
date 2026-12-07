@@ -1,0 +1,640 @@
+(function () {
+  "use strict";
+
+  var H = window.StorageHaul;
+  var KEY = "storage-haul-v1";
+  var unitId = "10x10";
+  var vehicleId = "suv";
+  var truckId = "t15";
+  var airfareMode = "auto";
+  var shippingMode = "auto";
+  var vehicleLoadsCustom = false;
+  var truckLoadsCustom = false;
+  var homePlace = null;
+  var storagePlace = null;
+  var searchTimer = 0;
+  var searchSeq = 0;
+
+  var GROUPS = [
+    {
+      id: "fly",
+      title: "Fly both ways and ship",
+      text: "Everyone flies round trip. A freight quote brings the contents home."
+    },
+    {
+      id: "drive",
+      title: "Drive both ways",
+      text: "The rental starts at home and comes back with the load. Each extra load is another round trip."
+    },
+    {
+      id: "flydrive",
+      title: "Fly there, drive back",
+      text: "Everyone flies to the unit. A one-way rental brings the load home. People who fit ride back."
+    }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (key) {
+        var value = attrs[key];
+        if (value == null || value === false) return;
+        if (key === "class") node.className = value;
+        else if (key === "text") node.textContent = value;
+        else node.setAttribute(key, value);
+      });
+    }
+    (children || []).forEach(function (child) {
+      if (child == null) return;
+      node.appendChild(typeof child === "string" ? document.createTextNode(child) : child);
+    });
+    return node;
+  }
+
+  function money(amount) {
+    return Math.round(amount).toLocaleString("en-US", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0
+    });
+  }
+
+  function qty(count, singular, plural) {
+    return count.toLocaleString("en-US") + " " + (count === 1 ? singular : plural || singular + "s");
+  }
+
+  function article(name) {
+    return /^suv/i.test(name) || /^[aeiou]/i.test(name) ? "an" : "a";
+  }
+
+  function titled(name) {
+    var word = article(name);
+    return word.charAt(0).toUpperCase() + word.slice(1) + " " + name;
+  }
+
+  function planName(scenario) {
+    if (!scenario.vehicleName) return scenario.title;
+    return scenario.title + " in " + article(scenario.vehicleName) + " " + scenario.vehicleName;
+  }
+
+  function fieldNumber(id, fallback) {
+    var value = parseFloat($(id).value);
+    return isFinite(value) ? value : fallback;
+  }
+
+  function currentVehicle() {
+    var preset = H.vehicleById(vehicleId);
+    return {
+      name: preset.name,
+      daily: fieldNumber("vDaily", preset.daily),
+      drop: fieldNumber("vDrop", preset.drop),
+      mpg: fieldNumber("vMpg", preset.mpg),
+      seats: fieldNumber("vSeats", preset.seats),
+      loads: fieldNumber("vehicleLoads", 1),
+      oneWayQuote: fieldNumber("vQuote", 0),
+      quoteIncludesFuel: $("vQuoteFuel").checked
+    };
+  }
+
+  function currentTruck() {
+    var preset = H.truckById(truckId);
+    return {
+      name: preset.name,
+      daily: fieldNumber("tDaily", preset.daily),
+      perMile: fieldNumber("tPerMile", preset.perMile),
+      mpg: fieldNumber("tMpg", preset.mpg),
+      seats: fieldNumber("tSeats", preset.seats),
+      loads: fieldNumber("truckLoads", 1),
+      owBase: fieldNumber("tOwBase", preset.owBase),
+      owPerMile: fieldNumber("tOwPerMile", preset.owPerMile),
+      oneWayQuote: fieldNumber("tQuote", 0),
+      quoteIncludesFuel: $("tQuoteFuel").checked
+    };
+  }
+
+  function readInputs() {
+    return {
+      miles: fieldNumber("miles", 0),
+      milesPerDay: fieldNumber("milesPerDay", 450),
+      packDays: fieldNumber("packDays", 0),
+      people: fieldNumber("people", 1),
+      lodgingOn: $("lodgingOn").checked,
+      lodgingRate: fieldNumber("lodging", 0),
+      fuelPrice: fieldNumber("fuel", 0),
+      taxPct: fieldNumber("tax", 0),
+      extras: fieldNumber("extras", 0),
+      airfareRt: fieldNumber("airfareRt", 0),
+      airfareOw: fieldNumber("airfareOw", 0),
+      shipping: fieldNumber("shipping", 0),
+      vehicle: currentVehicle(),
+      truck: currentTruck()
+    };
+  }
+
+  function fillFares() {
+    var fares = H.suggestAirfare(fieldNumber("miles", 0));
+    $("airfareRt").value = String(fares.rt);
+    $("airfareOw").value = String(fares.ow);
+    airfareMode = "auto";
+  }
+
+  function fillShipping() {
+    var ship = H.suggestShipping(unitId, fieldNumber("miles", 0));
+    $("shipping").value = String(ship.amount);
+    shippingMode = "auto";
+  }
+
+  function applyVehicleRates() {
+    var vehicle = H.vehicleById(vehicleId);
+    $("vDaily").value = String(vehicle.daily);
+    $("vDrop").value = String(vehicle.drop);
+    $("vMpg").value = String(vehicle.mpg);
+    $("vSeats").value = String(vehicle.seats);
+  }
+
+  function applyTruckRates() {
+    var truck = H.truckById(truckId);
+    $("tDaily").value = String(truck.daily);
+    $("tPerMile").value = String(truck.perMile);
+    $("tMpg").value = String(truck.mpg);
+    $("tSeats").value = String(truck.seats);
+    $("tOwBase").value = String(truck.owBase);
+    $("tOwPerMile").value = String(truck.owPerMile);
+  }
+
+  function applySuggestedLoads() {
+    if (!vehicleLoadsCustom) $("vehicleLoads").value = String(H.loadsFor(unitId, vehicleId));
+    if (!truckLoadsCustom) $("truckLoads").value = String(H.loadsFor(unitId, truckId));
+  }
+
+  function paintPressed(container, id) {
+    var buttons = container.querySelectorAll("button");
+    for (var i = 0; i < buttons.length; i++) {
+      var on = buttons[i].getAttribute("data-id") === id;
+      buttons[i].classList.toggle("is-on", on);
+      buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
+    }
+  }
+
+  function buildChoices(container, items, selected, onPick) {
+    container.textContent = "";
+    items.forEach(function (item) {
+      var button = el("button", {
+        type: "button",
+        text: item.label || item.name,
+        "data-id": item.id,
+        "aria-pressed": item.id === selected ? "true" : "false",
+        class: item.id === selected ? "is-on" : ""
+      });
+      button.addEventListener("click", function () { onPick(item.id); });
+      container.appendChild(button);
+    });
+  }
+
+  function shortName(scenario) {
+    if (!scenario.vehicleName) return "Fly and ship";
+    var trip = scenario.group === "drive" ? "Drive" : "Drive back";
+    var name = scenario.vehicleName.replace(" truck", "");
+    return trip + " · " + name;
+  }
+
+  function meta(scenario) {
+    if (scenario.id === "fly-ship") {
+      return qty(scenario.daysAway, "day") + " away · contents ship home";
+    }
+    return qty(scenario.daysAway, "day") + " away · " +
+      Math.round(scenario.milesDriven).toLocaleString("en-US") + " mi · " +
+      qty(scenario.loads, "load");
+  }
+
+  function routeLine() {
+    var home = $("home").value.trim();
+    var storage = $("storage").value.trim();
+    var places = home && storage ? home + " → " + storage : "One-way distance";
+    var unit = H.UNITS.filter(function (item) { return item.id === unitId; })[0];
+    var people = Math.max(1, Math.round(fieldNumber("people", 1)));
+    return places + " · " +
+      Math.round(fieldNumber("miles", 0)).toLocaleString("en-US") + " miles · " +
+      (unit ? unit.label : "") + " · " +
+      (people === 1 ? "1 person" : people + " people");
+  }
+
+  function render() {
+    $("lodging").disabled = !$("lodgingOn").checked;
+    paintPressed($("unit-choices"), unitId);
+    paintPressed($("vehicle-choices"), vehicleId);
+    paintPressed($("truck-choices"), truckId);
+
+    var vehicleSuggested = H.loadsFor(unitId, vehicleId);
+    var truckSuggested = H.loadsFor(unitId, truckId);
+    $("vehicle-suggest").hidden = Math.round(fieldNumber("vehicleLoads", 1)) === vehicleSuggested;
+    $("truck-suggest").hidden = Math.round(fieldNumber("truckLoads", 1)) === truckSuggested;
+    $("vehicle-suggest").textContent = "Use " + vehicleSuggested;
+    $("truck-suggest").textContent = "Use " + truckSuggested;
+
+    var ship = H.suggestShipping(unitId, fieldNumber("miles", 0));
+    var unit = H.UNITS.filter(function (item) { return item.id === unitId; })[0];
+    var vehicle = H.vehicleById(vehicleId);
+    var truck = H.truckById(truckId);
+    $("ship-note").textContent = shippingMode === "auto"
+      ? "Stand-in for " + ship.containers + (ship.containers === 1 ? " container. " : " containers. ")
+      : "Using your quote. ";
+    $("fare-note").textContent = airfareMode === "auto"
+      ? "Distance stand-in, not a live fare. "
+      : "Using your fares. ";
+    $("load-hint").textContent = "A full " + unit.label + " is guessed at " +
+      qty(vehicleSuggested, "load") + " in " + article(vehicle.name) + " " + vehicle.name +
+      " and " + qty(truckSuggested, "load") + " in " + article(truck.name) + " " + truck.name + ".";
+    $("rates-summary").textContent = "Edit rental rates · " + vehicle.name + " $" + $("vDaily").value + "/day · " +
+      truck.name + " $" + $("tDaily").value + "/day + $" + Number($("tPerMile").value).toFixed(2) + "/mi";
+
+    var view = H.present(H.calculate(readInputs()));
+    renderVerdict(view);
+    renderBreakdown(view);
+    save();
+  }
+
+  function renderVerdict(view) {
+    var best = view.best;
+    var next = view.runnerUp;
+    var save = next.total - best.total;
+    var detail = save === 0
+      ? "Tied with " + planName(next) + "."
+      : money(save) + " under " + planName(next) + ". About " + qty(best.daysAway, "day") + " away" +
+        (best.milesDriven ? ", " + Math.round(best.milesDriven).toLocaleString("en-US") + " miles driven." : ".");
+    var root = $("verdict");
+    root.textContent = "";
+    root.appendChild(el("p", { class: "kicker", text: "Lowest cash cost" }));
+    root.appendChild(el("h2", { text: planName(best) }));
+    root.appendChild(el("p", { class: "price", text: money(best.total) }));
+    root.appendChild(el("p", { text: detail }));
+    root.appendChild(el("p", { class: "route", text: routeLine() }));
+  }
+
+  function renderBreakdown(view) {
+    var root = $("breakdown");
+    root.textContent = "";
+    var max = view.ranked[view.ranked.length - 1].total || 1;
+    var bars = el("div", { class: "bars" });
+    bars.appendChild(el("p", { class: "bar-caption", text: "Longer bar, higher cash cost." }));
+    view.scenarios.forEach(function (scenario) {
+      var best = scenario.id === view.best.id;
+      var width = Math.max(6, Math.round(scenario.total / max * 100));
+      var row = el("div", { class: best ? "bar-row is-best" : "bar-row" });
+      var name = el("div", { class: "bar-name", text: shortName(scenario) });
+      if (best) name.appendChild(el("span", { class: "pill", text: "Lowest" }));
+      row.appendChild(name);
+      var track = el("div", { class: "bar-track" });
+      track.appendChild(el("span", { class: "bar-fill", style: "width:" + width + "%" }));
+      row.appendChild(track);
+      row.appendChild(el("div", { class: "bar-amt", text: money(scenario.total) }));
+      bars.appendChild(row);
+    });
+    root.appendChild(bars);
+
+    GROUPS.forEach(function (group) {
+      var members = view.scenarios.filter(function (scenario) { return scenario.group === group.id; });
+      var section = el("section", { class: "group" });
+      section.appendChild(el("h3", { text: group.title }));
+      section.appendChild(el("p", { text: group.text }));
+      var cards = el("div", { class: members.length === 1 ? "cards single" : "cards" });
+      members.forEach(function (scenario) { cards.appendChild(card(scenario, scenario.id === view.best.id)); });
+      section.appendChild(cards);
+      if (members.length === 2 && members[0].total !== members[1].total) {
+        var low = members[0].total < members[1].total ? members[0] : members[1];
+        var high = low === members[0] ? members[1] : members[0];
+        section.appendChild(el("p", {
+          class: "delta",
+          text: titled(low.vehicleName) + " is " + money(high.total - low.total) + " less than " + article(high.vehicleName) + " " + high.vehicleName + " on this plan."
+        }));
+      }
+      root.appendChild(section);
+    });
+  }
+
+  function card(scenario, best) {
+    var node = el("article", { class: best ? "card-plan is-best" : "card-plan", "data-plan": scenario.id });
+    var top = el("div", { class: "card-top" });
+    top.appendChild(el("h4", { text: scenario.vehicleName || "Ship it home" }));
+    if (best) top.appendChild(el("span", { class: "pill", text: "Lowest" }));
+    node.appendChild(top);
+    node.appendChild(el("p", { class: "price", text: money(scenario.total) }));
+    node.appendChild(el("p", { class: "meta", text: meta(scenario) }));
+    var list = el("ul", { class: "break" });
+    scenario.lines.forEach(function (item) {
+      var row = el("li");
+      row.appendChild(el("span", { text: item.label }));
+      row.appendChild(el("span", { class: "break-amt", text: money(item.dollars) }));
+      if (item.note) row.appendChild(el("span", { class: "break-note", text: item.note }));
+      list.appendChild(row);
+    });
+    node.appendChild(list);
+    scenario.warnings.forEach(function (text) { node.appendChild(el("p", { class: "warn", text: text })); });
+    scenario.notes.forEach(function (text) { node.appendChild(el("p", { class: "note", text: text })); });
+    return node;
+  }
+
+  function snapshot() {
+    return {
+      version: 1,
+      unitId: unitId,
+      vehicleId: vehicleId,
+      truckId: truckId,
+      airfareMode: airfareMode,
+      shippingMode: shippingMode,
+      vehicleLoadsCustom: vehicleLoadsCustom,
+      truckLoadsCustom: truckLoadsCustom,
+      homePlace: homePlace,
+      storagePlace: storagePlace,
+      fields: {
+        home: $("home").value,
+        storage: $("storage").value,
+        miles: $("miles").value,
+        milesPerDay: $("milesPerDay").value,
+        packDays: $("packDays").value,
+        people: $("people").value,
+        lodgingOn: $("lodgingOn").checked,
+        lodging: $("lodging").value,
+        fuel: $("fuel").value,
+        tax: $("tax").value,
+        extras: $("extras").value,
+        airfareRt: $("airfareRt").value,
+        airfareOw: $("airfareOw").value,
+        shipping: $("shipping").value,
+        vehicleLoads: $("vehicleLoads").value,
+        truckLoads: $("truckLoads").value,
+        vDaily: $("vDaily").value,
+        vDrop: $("vDrop").value,
+        vMpg: $("vMpg").value,
+        vSeats: $("vSeats").value,
+        vQuote: $("vQuote").value,
+        vQuoteFuel: $("vQuoteFuel").checked,
+        tDaily: $("tDaily").value,
+        tPerMile: $("tPerMile").value,
+        tMpg: $("tMpg").value,
+        tSeats: $("tSeats").value,
+        tOwBase: $("tOwBase").value,
+        tOwPerMile: $("tOwPerMile").value,
+        tQuote: $("tQuote").value,
+        tQuoteFuel: $("tQuoteFuel").checked
+      }
+    };
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch (error) { /* private mode */ }
+  }
+
+  function restore(saved) {
+    if (!saved || saved.version !== 1 || !saved.fields) return;
+    unitId = saved.unitId || unitId;
+    vehicleId = saved.vehicleId || vehicleId;
+    truckId = saved.truckId || truckId;
+    airfareMode = saved.airfareMode || "auto";
+    shippingMode = saved.shippingMode || "auto";
+    vehicleLoadsCustom = !!saved.vehicleLoadsCustom;
+    truckLoadsCustom = !!saved.truckLoadsCustom;
+    homePlace = saved.homePlace || null;
+    storagePlace = saved.storagePlace || null;
+    Object.keys(saved.fields).forEach(function (id) {
+      var node = $(id);
+      if (!node) return;
+      if (node.type === "checkbox") node.checked = !!saved.fields[id];
+      else node.value = saved.fields[id];
+    });
+  }
+
+  function placeLabel(item) {
+    var address = item.address || {};
+    var place = address.city || address.town || address.village || address.hamlet || address.municipality || address.county || item.name;
+    var region = address.state || address.country || "";
+    if (place && region) return place + ", " + region;
+    return String(item.display_name || "").split(",").slice(0, 2).join(",").trim();
+  }
+
+  function toPlace(item) {
+    return {
+      label: placeLabel(item),
+      lat: item.lat,
+      lon: item.lon
+    };
+  }
+
+  async function searchPlaces(query) {
+    var response = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q=" + encodeURIComponent(query), {
+      headers: { Accept: "application/json" }
+    });
+    if (!response.ok) throw new Error("search failed");
+    return response.json();
+  }
+
+  function showPlaces(list, items, onPick) {
+    list.textContent = "";
+    if (!items.length) {
+      list.hidden = true;
+      return;
+    }
+    items.forEach(function (item) {
+      var place = toPlace(item);
+      var button = el("button", { type: "button", text: place.label });
+      button.addEventListener("mousedown", function (event) {
+        event.preventDefault();
+        onPick(place);
+        list.hidden = true;
+      });
+      list.appendChild(el("li", { role: "option" }, [button]));
+    });
+    list.hidden = false;
+  }
+
+  function watchPlace(inputId, listId, assign) {
+    var input = $(inputId);
+    var list = $(listId);
+    input.addEventListener("input", function () {
+      assign(null);
+      clearTimeout(searchTimer);
+      var query = input.value.trim();
+      input.setAttribute("aria-expanded", "false");
+      if (query.length < 3) {
+        list.hidden = true;
+        return;
+      }
+      var seq = ++searchSeq;
+      searchTimer = setTimeout(function () {
+        searchPlaces(query).then(function (items) {
+          if (seq !== searchSeq) return;
+          showPlaces(list, items, function (place) {
+            input.value = place.label;
+            assign(place);
+            input.setAttribute("aria-expanded", "false");
+            render();
+          });
+          input.setAttribute("aria-expanded", items.length ? "true" : "false");
+        }).catch(function () {
+          list.hidden = true;
+        });
+      }, 400);
+    });
+    input.addEventListener("blur", function () {
+      setTimeout(function () {
+        list.hidden = true;
+        input.setAttribute("aria-expanded", "false");
+      }, 150);
+    });
+  }
+
+  function wait(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  async function geocodeFirst(query) {
+    var items = await searchPlaces(query);
+    return items.length ? toPlace(items[0]) : null;
+  }
+
+  async function lookup() {
+    var button = $("lookup");
+    var status = $("lookup-status");
+    button.disabled = true;
+    status.textContent = "Looking up the driving route…";
+    try {
+      var home = homePlace;
+      var storage = storagePlace;
+      if (!home) home = await geocodeFirst($("home").value.trim());
+      if (!home) throw new Error("home");
+      if (!storage) {
+        await wait(1100);
+        storage = await geocodeFirst($("storage").value.trim());
+      }
+      if (!storage) throw new Error("storage");
+      homePlace = home;
+      storagePlace = storage;
+      $("home").value = home.label;
+      $("storage").value = storage.label;
+      var url = "https://router.project-osrm.org/route/v1/driving/" +
+        home.lon + "," + home.lat + ";" + storage.lon + "," + storage.lat + "?overview=false";
+      var response = await fetch(url);
+      if (!response.ok) throw new Error("route");
+      var body = await response.json();
+      if (!body.routes || !body.routes.length) throw new Error("route");
+      var route = body.routes[0];
+      var routeMiles = Math.round(route.distance / 1609.344);
+      var hours = route.duration / 3600;
+      $("miles").value = String(routeMiles);
+      if (airfareMode === "auto") fillFares();
+      if (shippingMode === "auto") fillShipping();
+      var hourLabel = hours < 10 ? hours.toFixed(1) : String(Math.round(hours));
+      status.textContent = routeMiles.toLocaleString("en-US") + " miles · about " + hourLabel + " hours of driving.";
+      render();
+    } catch (error) {
+      status.textContent = "Distance lookup is unavailable. Enter the miles yourself.";
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  function resetExample() {
+    try { localStorage.removeItem(KEY); } catch (error) { /* ignore */ }
+    var fresh = H.defaultInputs();
+    unitId = fresh.unitId;
+    vehicleId = fresh.vehicleId;
+    truckId = fresh.truckId;
+    airfareMode = "auto";
+    shippingMode = "auto";
+    vehicleLoadsCustom = false;
+    truckLoadsCustom = false;
+    homePlace = null;
+    storagePlace = null;
+    $("home").value = fresh.homeQuery;
+    $("storage").value = fresh.storageQuery;
+    $("miles").value = String(fresh.miles);
+    $("milesPerDay").value = String(fresh.milesPerDay);
+    $("packDays").value = String(fresh.packDays);
+    $("people").value = String(fresh.people);
+    $("lodgingOn").checked = true;
+    $("lodging").value = String(fresh.lodgingRate);
+    $("fuel").value = String(fresh.fuelPrice);
+    $("tax").value = String(fresh.taxPct);
+    $("extras").value = "0";
+    $("vQuote").value = "0";
+    $("tQuote").value = "0";
+    $("vQuoteFuel").checked = false;
+    $("tQuoteFuel").checked = false;
+    applyVehicleRates();
+    applyTruckRates();
+    applySuggestedLoads();
+    fillFares();
+    fillShipping();
+    $("lookup-status").textContent = "Preset distance, about 30 hours of driving. Look it up to replace it.";
+    render();
+  }
+
+  buildChoices($("unit-choices"), H.UNITS, unitId, function (id) {
+    unitId = id;
+    applySuggestedLoads();
+    if (shippingMode === "auto") fillShipping();
+    render();
+  });
+  buildChoices($("vehicle-choices"), H.VEHICLES, vehicleId, function (id) {
+    vehicleId = id;
+    applyVehicleRates();
+    applySuggestedLoads();
+    render();
+  });
+  buildChoices($("truck-choices"), H.TRUCKS, truckId, function (id) {
+    truckId = id;
+    applyTruckRates();
+    applySuggestedLoads();
+    render();
+  });
+
+  $("planner").addEventListener("submit", function (event) { event.preventDefault(); });
+  $("planner").addEventListener("input", function (event) {
+    var id = event.target.id;
+    if (id === "airfareRt" || id === "airfareOw") airfareMode = "manual";
+    if (id === "shipping") shippingMode = "manual";
+    if (id === "vehicleLoads") vehicleLoadsCustom = true;
+    if (id === "truckLoads") truckLoadsCustom = true;
+    if (id === "miles") {
+      if (airfareMode === "auto") fillFares();
+      if (shippingMode === "auto") fillShipping();
+    }
+    render();
+  });
+
+  $("use-fares").addEventListener("click", function () {
+    fillFares();
+    render();
+  });
+  $("use-shipping").addEventListener("click", function () {
+    fillShipping();
+    render();
+  });
+  $("vehicle-suggest").addEventListener("click", function () {
+    vehicleLoadsCustom = false;
+    applySuggestedLoads();
+    render();
+  });
+  $("truck-suggest").addEventListener("click", function () {
+    truckLoadsCustom = false;
+    applySuggestedLoads();
+    render();
+  });
+  $("lookup").addEventListener("click", lookup);
+  $("reset").addEventListener("click", resetExample);
+
+  watchPlace("home", "home-list", function (place) { homePlace = place; });
+  watchPlace("storage", "storage-list", function (place) { storagePlace = place; });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      $("home-list").hidden = true;
+      $("storage-list").hidden = true;
+    }
+  });
+
+  try { restore(JSON.parse(localStorage.getItem(KEY))); } catch (error) { /* keep the example */ }
+  render();
+})();
