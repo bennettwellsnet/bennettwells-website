@@ -270,6 +270,8 @@
     WV: "West-Virginia", WI: "Wisconsin", WY: "Wyoming", PR: "Puerto-Rico"
   };
 
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
   function pad2(n) { return (n < 10 ? "0" : "") + n; }
 
   function shiftDate(days) {
@@ -279,12 +281,59 @@
     return date;
   }
 
+  function addDays(date, days) {
+    var next = new Date(date.getTime());
+    next.setDate(next.getDate() + days);
+    return next;
+  }
+
   function isoDate(date) {
     return date.getFullYear() + "-" + pad2(date.getMonth() + 1) + "-" + pad2(date.getDate());
   }
 
   function usDate(date) {
     return pad2(date.getMonth() + 1) + "/" + pad2(date.getDate()) + "/" + date.getFullYear();
+  }
+
+  function parseIsoDate(value) {
+    var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ""));
+    if (!match) return null;
+    var year = Number(match[1]);
+    var month = Number(match[2]);
+    var day = Number(match[3]);
+    var date = new Date(year, month - 1, day, 12, 0, 0, 0);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+    return date;
+  }
+
+  function ensureTravelDate() {
+    var input = $("travelDate");
+    var today = shiftDate(0);
+    var latest = shiftDate(330);
+    input.min = isoDate(today);
+    input.max = isoDate(latest);
+    var chosen = parseIsoDate(input.value);
+    if (!chosen || chosen < today) input.value = isoDate(shiftDate(14));
+    else if (chosen > latest) input.value = isoDate(latest);
+  }
+
+  function departDate() {
+    ensureTravelDate();
+    return parseIsoDate($("travelDate").value);
+  }
+
+  function shortDate(date) {
+    var text = MONTHS[date.getMonth()] + " " + date.getDate();
+    if (date.getFullYear() !== new Date().getFullYear()) text += ", " + date.getFullYear();
+    return text;
+  }
+
+  function dateRange(start, end) {
+    if (start.getFullYear() !== end.getFullYear()) {
+      return MONTHS[start.getMonth()] + " " + start.getDate() + ", " + start.getFullYear() +
+        "–" + MONTHS[end.getMonth()] + " " + end.getDate() + ", " + end.getFullYear();
+    }
+    return shortDate(start) + "–" + shortDate(end);
   }
 
   function partySize() {
@@ -311,16 +360,21 @@
     return encodeURIComponent(full ? city + "-" + full : city);
   }
 
+  function flightReturn(start) {
+    return addDays(start, Math.max(2, Math.round(fieldNumber("packDays", 0)) + 1));
+  }
+
   function flightSearchUrl(oneWay) {
     var home = $("home").value.trim() || "home";
     var storage = $("storage").value.trim() || "the storage unit";
-    var start = isoDate(shiftDate(14));
+    var startDate = departDate();
+    var start = isoDate(startDate);
     var people = partySize();
     var who = people === 1 ? "" : " for " + people + " adults";
     var query;
     if (oneWay) query = "one way flights from " + home + " to " + storage + " on " + start + who;
     else {
-      var end = isoDate(shiftDate(14 + Math.max(2, fieldNumber("packDays", 0) + 1)));
+      var end = isoDate(flightReturn(startDate));
       query = "round trip flights from " + home + " to " + storage + " on " + start + " through " + end + who;
     }
     return "https://www.google.com/travel/flights?q=" + encodeURIComponent(query) + "&hl=en&gl=us&curr=USD";
@@ -329,14 +383,24 @@
   function carSearchUrl(oneWay) {
     var home = kayakSlug($("home").value);
     var storage = kayakSlug($("storage").value);
-    var start = isoDate(shiftDate(14));
-    var end = isoDate(shiftDate(14 + (oneWay ? legDays() : Math.max(legDays() * 2, 1))));
+    var startDate = departDate();
+    var start = isoDate(startDate);
+    var end = isoDate(addDays(startDate, oneWay ? legDays() : Math.max(legDays() * 2, 1)));
     var pickup = oneWay ? storage : home;
     var dropoff = oneWay ? home : home;
     return "https://www.kayak.com/cars/" + pickup + "/" + dropoff + "/" + start + "/" + end;
   }
 
   function fillQuoteLinks() {
+    var start = departDate();
+    var flightEnd = flightReturn(start);
+    var driveEnd = addDays(start, legDays());
+    var roundEnd = addDays(start, Math.max(legDays() * 2, 1));
+    $("quote-dates").textContent = "Round-trip flights " + dateRange(start, flightEnd) +
+      ". One-way flights leave " + shortDate(start) +
+      ". Round-trip car " + dateRange(start, roundEnd) +
+      ". One-way car " + dateRange(start, driveEnd) +
+      ". Truck pickup " + shortDate(start) + ".";
     $("quote-flight-rt").href = flightSearchUrl(false);
     $("quote-flight-ow").href = flightSearchUrl(true);
     $("quote-car-rt").href = carSearchUrl(false);
@@ -365,7 +429,7 @@
     var fields = {
       PickupLocation: pickup,
       DropoffLocation: dropoff,
-      PickupDate: usDate(shiftDate(14)),
+      PickupDate: usDate(departDate()),
       Scenario: "TruckOnly",
       IsActionFrom: "False",
       Latitude: "0",
@@ -504,6 +568,7 @@
         milesPerDay: $("milesPerDay").value,
         packDays: $("packDays").value,
         people: $("people").value,
+        travelDate: $("travelDate").value,
         lodgingOn: $("lodgingOn").checked,
         lodging: $("lodging").value,
         fuel: $("fuel").value,
@@ -779,6 +844,7 @@
     $("milesPerDay").value = String(fresh.milesPerDay);
     $("packDays").value = String(fresh.packDays);
     $("people").value = String(fresh.people);
+    $("travelDate").value = isoDate(shiftDate(14));
     $("lodgingOn").checked = true;
     $("lodging").value = String(fresh.lodgingRate);
     $("fuel").value = String(fresh.fuelPrice);
