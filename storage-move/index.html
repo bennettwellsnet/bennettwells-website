@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Storage Haul · Fly, drive, or truck | Bennett Wells</title>
-<meta name="description" content="Compare the cost of bringing a remote storage unit home: fly and ship, drive both ways, or fly there and drive back. Price a rental vehicle against a truck.">
+<meta name="description" content="Compare the cost of bringing a storage unit home inside the United States: fly and ship, drive both ways, or fly there and drive back. Price a rental vehicle against a truck.">
 <link rel="canonical" href="https://bennettwells.net/storage-move/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bennett Wells">
 <meta property="og:title" content="Storage Haul · Fly, drive, or truck">
-<meta property="og:description" content="A storage unit in another city, and the contents coming home. Compare flights, a rental vehicle, and a truck.">
+<meta property="og:description" content="A storage unit in another US city, and the contents coming home. The drive stays inside the United States.">
 <meta property="og:url" content="https://bennettwells.net/storage-move/">
 <meta property="og:image" content="https://bennettwells.net/og-image.png">
 <link rel="icon" href="/storage-move/favicon.svg" type="image/svg+xml">
@@ -41,7 +41,7 @@
 <a href="/projects" class="back-link">Back to the Lab</a>
 <p class="hero-eyebrow">Lab</p>
 <h1>Storage Haul</h1>
-<p class="dek">A storage unit in another city, and the contents coming home. Compare a round-trip flight plus shipping, driving both ways, and flying there to drive the load back. Then price a rental vehicle against a truck.</p>
+<p class="dek">A storage unit in another US city, and the contents coming home. Compare a round-trip flight plus shipping, driving both ways, and flying there to drive the load back. Then price a rental vehicle against a truck.</p>
 </div>
 </header>
 
@@ -49,22 +49,22 @@
 <div class="layout">
 <form id="planner" class="panel">
 <h2>The trip</h2>
-<p class="lead">The cities start as an example, Richmond to Denver. Look up your own route or type the miles. Every rate is a stand-in until you replace it.</p>
+<p class="lead">Both places have to be in the United States, and the drive stays on this side of the border. The cities start as an example, Richmond to Denver. Look up the route or type the miles. Every rate is a stand-in until you replace it.</p>
 
 <fieldset>
 <legend>Route</legend>
 <div class="place">
-<label for="home">Home <span>where the load is going</span></label>
+<label for="home">Home <span>United States, where the load is going</span></label>
 <input id="home" name="home" type="text" autocomplete="off" spellcheck="false" value="Richmond, VA" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="home-list">
 <ul id="home-list" class="places" role="listbox" hidden></ul>
 </div>
 <div class="place">
-<label for="storage">Storage unit</label>
+<label for="storage">Storage unit <span>United States only</span></label>
 <input id="storage" name="storage" type="text" autocomplete="off" spellcheck="false" value="Denver, CO" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="storage-list">
 <ul id="storage-list" class="places" role="listbox" hidden></ul>
 </div>
 <button type="button" class="lookup" id="lookup">Look up driving distance</button>
-<p id="lookup-status" class="status" role="status">Preset distance, about 30 hours of driving. Look it up to replace it.</p>
+<p id="lookup-status" class="status" role="status">Preset distance inside the United States, about 30 hours of driving. Look it up to replace it.</p>
 <div class="pair">
 <div>
 <label for="miles">One-way miles</label>
@@ -229,7 +229,7 @@
 <p>Days at the unit are added to the time on the road. Short out-and-backs share days when the miles fit in your daily pace. A leg longer than one driving day adds a hotel night for each extra day on that leg. Lodging is one room. If more than two people are going, raise the nightly rate.</p>
 <p>Drive both ways keeps the rental the whole trip. Miles are the one-way distance, times two, times the number of loads. Fly there and drive back buys one-way tickets out. Anyone who does not fit in the cab also flies home. That rental is one-way, and it is priced for the drive home, not the days you spend packing. Extra loads add the miles to go back to the unit.</p>
 <p>A passenger vehicle is a daily rate, plus a drop fee if it is one-way. A truck round trip is a daily rate plus a per-mile charge, and you still buy fuel. A truck one-way is a base plus per-mile stand-in until you paste a quote. Rental tax applies to the rental only.</p>
-<p>Loads are a guess from the unit size. Fares and the shipping figure follow the distance until you edit them. Tolls, food, insurance, and your time stay out unless you type them under tolls and extras. Distance lookup uses OpenStreetMap and the public OSRM server. If it fails, type the miles.</p>
+<p>Loads are a guess from the unit size. Fares and the shipping figure follow the distance until you edit them. Tolls, food, insurance, and your time stay out unless you type them under tolls and extras. Distance lookup uses OpenStreetMap and the public OSRM server. It only accepts places in the United States, and it turns down a drive that enters another country. If lookup is unavailable, type the miles.</p>
 <p>This is a planning estimate. It is not a quote from an airline, a rental company, or a freight carrier.</p>
 </div>
 </details>
@@ -244,6 +244,7 @@
 
 <noscript><p class="noscript">Storage Haul needs JavaScript to compare the plans.</p></noscript>
 <script src="/storage-move/calc.js"></script>
+<script src="/storage-move/us-outline.js"></script>
 <script src="/storage-move/app.js"></script>
 <script>
 document.getElementById("navToggle").addEventListener("click", function () {

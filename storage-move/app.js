@@ -418,22 +418,81 @@
     return {
       label: placeLabel(item),
       lat: item.lat,
-      lon: item.lon
+      lon: item.lon,
+      country: "us"
     };
   }
 
+  function isUsPlace(place) {
+    return !!(place && place.country === "us" && place.lat != null && place.lon != null);
+  }
+
+  var US_REGION = {
+    alabama: 1, alaska: 1, arizona: 1, arkansas: 1, california: 1, colorado: 1, connecticut: 1,
+    delaware: 1, florida: 1, georgia: 1, hawaii: 1, idaho: 1, illinois: 1, indiana: 1, iowa: 1,
+    kansas: 1, kentucky: 1, louisiana: 1, maine: 1, maryland: 1, massachusetts: 1, michigan: 1,
+    minnesota: 1, mississippi: 1, missouri: 1, montana: 1, nebraska: 1, nevada: 1,
+    "new hampshire": 1, "new jersey": 1, "new mexico": 1, "new york": 1, "north carolina": 1,
+    "north dakota": 1, ohio: 1, oklahoma: 1, oregon: 1, pennsylvania: 1, "rhode island": 1,
+    "south carolina": 1, "south dakota": 1, tennessee: 1, texas: 1, utah: 1, vermont: 1,
+    virginia: 1, washington: 1, "west virginia": 1, wisconsin: 1, wyoming: 1,
+    "district of columbia": 1, "puerto rico": 1, guam: 1, "american samoa": 1, "virgin islands": 1,
+    al: 1, ak: 1, az: 1, ar: 1, ca: 1, co: 1, ct: 1, de: 1, dc: 1, fl: 1, ga: 1, hi: 1, id: 1,
+    il: 1, in: 1, ia: 1, ks: 1, ky: 1, la: 1, me: 1, md: 1, ma: 1, mi: 1, mn: 1, ms: 1, mo: 1,
+    mt: 1, ne: 1, nv: 1, nh: 1, nj: 1, nm: 1, ny: 1, nc: 1, nd: 1, oh: 1, ok: 1, or: 1, pa: 1,
+    ri: 1, sc: 1, sd: 1, tn: 1, tx: 1, ut: 1, vt: 1, va: 1, wa: 1, wv: 1, wi: 1, wy: 1,
+    pr: 1, vi: 1, gu: 1, as: 1
+  };
+
+  var FOREIGN_REGION = {
+    canada: 1, mexico: 1, england: 1, scotland: 1, wales: 1, ireland: 1, "united kingdom": 1,
+    uk: 1, britain: 1, "great britain": 1, france: 1, germany: 1, spain: 1, italy: 1,
+    ontario: 1, quebec: 1, "british columbia": 1, alberta: 1, manitoba: 1, saskatchewan: 1,
+    "nova scotia": 1, "new brunswick": 1, newfoundland: 1, labrador: 1, "prince edward island": 1,
+    yukon: 1, nunavut: 1, "northwest territories": 1,
+    bc: 1, on: 1, qc: 1, ab: 1, mb: 1, sk: 1, ns: 1, nb: 1, nl: 1, pe: 1, yt: 1, nt: 1, nu: 1
+  };
+
+  function foldPlace(text) {
+    var raw = String(text || "").trim().toLowerCase().replace(/\./g, "");
+    if (raw.normalize) raw = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return raw;
+  }
+
+  function foreignQuery(query) {
+    var raw = foldPlace(query);
+    var bits = raw.split(",").map(function (part) { return part.trim(); }).filter(Boolean);
+    var last = bits[bits.length - 1] || "";
+    if (US_REGION[last]) return false;
+    if (FOREIGN_REGION[last]) return true;
+    if (bits.length === 1) {
+      var words = last.split(/\s+/);
+      var tail = words[words.length - 1];
+      var tail2 = words.slice(-2).join(" ");
+      if (US_REGION[last] || US_REGION[tail2] || US_REGION[tail]) return false;
+      if (tail === "canada" || tail === "mexico" || tail === "england" || tail === "france" || tail === "uk" || tail2 === "united kingdom" || tail2 === "great britain") return true;
+    }
+    return false;
+  }
+
   async function searchPlaces(query) {
-    var response = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&q=" + encodeURIComponent(query), {
+    if (foreignQuery(query)) return [];
+    var response = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=us&limit=5&q=" + encodeURIComponent(query), {
       headers: { Accept: "application/json" }
     });
     if (!response.ok) throw new Error("search failed");
-    return response.json();
+    var items = await response.json();
+    return items.filter(function (item) {
+      var code = item.address && item.address.country_code;
+      return String(code || "").toLowerCase() === "us";
+    });
   }
 
   function showPlaces(list, items, onPick) {
     list.textContent = "";
     if (!items.length) {
-      list.hidden = true;
+      list.appendChild(el("li", { class: "note", text: "No matches in the United States." }));
+      list.hidden = false;
       return;
     }
     items.forEach(function (item) {
@@ -471,7 +530,7 @@
             input.setAttribute("aria-expanded", "false");
             render();
           });
-          input.setAttribute("aria-expanded", items.length ? "true" : "false");
+          input.setAttribute("aria-expanded", "true");
         }).catch(function () {
           list.hidden = true;
         });
@@ -500,13 +559,21 @@
     button.disabled = true;
     status.textContent = "Looking up the driving route…";
     try {
-      var home = homePlace;
-      var storage = storagePlace;
-      if (!home) home = await geocodeFirst($("home").value.trim());
+      var homeQuery = $("home").value.trim();
+      var storageQuery = $("storage").value.trim();
+      if (!homeQuery) throw new Error("home");
+      if (!storageQuery) throw new Error("storage");
+      var home = isUsPlace(homePlace) && homePlace.label === homeQuery ? homePlace : null;
+      var storage = isUsPlace(storagePlace) && storagePlace.label === storageQuery ? storagePlace : null;
+      var fetchedHome = false;
+      if (!home) {
+        home = await geocodeFirst(homeQuery);
+        fetchedHome = true;
+      }
       if (!home) throw new Error("home");
       if (!storage) {
-        await wait(1100);
-        storage = await geocodeFirst($("storage").value.trim());
+        if (fetchedHome) await wait(1100);
+        storage = await geocodeFirst(storageQuery);
       }
       if (!storage) throw new Error("storage");
       homePlace = home;
@@ -514,12 +581,17 @@
       $("home").value = home.label;
       $("storage").value = storage.label;
       var url = "https://router.project-osrm.org/route/v1/driving/" +
-        home.lon + "," + home.lat + ";" + storage.lon + "," + storage.lat + "?overview=false";
+        home.lon + "," + home.lat + ";" + storage.lon + "," + storage.lat +
+        "?overview=simplified&geometries=geojson";
       var response = await fetch(url);
       if (!response.ok) throw new Error("route");
       var body = await response.json();
+      if (body.code === "NoRoute") throw new Error("noroute");
       if (!body.routes || !body.routes.length) throw new Error("route");
       var route = body.routes[0];
+      var coords = route.geometry && route.geometry.coordinates;
+      if (!coords || !window.StorageHaulUS) throw new Error("route");
+      if (StorageHaulUS.leavesCountry(coords)) throw new Error("border");
       var routeMiles = Math.round(route.distance / 1609.344);
       var hours = route.duration / 3600;
       $("miles").value = String(routeMiles);
@@ -529,7 +601,12 @@
       status.textContent = routeMiles.toLocaleString("en-US") + " miles · about " + hourLabel + " hours of driving.";
       render();
     } catch (error) {
-      status.textContent = "Distance lookup is unavailable. Enter the miles yourself.";
+      var code = error && error.message;
+      if (code === "home") status.textContent = "Home has to be in the United States.";
+      else if (code === "storage") status.textContent = "The storage unit has to be in the United States.";
+      else if (code === "border") status.textContent = "That drive leaves the United States, so the miles were not changed.";
+      else if (code === "noroute") status.textContent = "There is no driving route between those places inside the United States.";
+      else status.textContent = "Distance lookup is unavailable. Enter the miles yourself.";
     } finally {
       button.disabled = false;
     }
@@ -567,7 +644,7 @@
     applySuggestedLoads();
     fillFares();
     fillShipping();
-    $("lookup-status").textContent = "Preset distance, about 30 hours of driving. Look it up to replace it.";
+    $("lookup-status").textContent = "Preset distance inside the United States, about 30 hours of driving. Look it up to replace it.";
     render();
   }
 
