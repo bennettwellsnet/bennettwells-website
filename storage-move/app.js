@@ -43,6 +43,9 @@
         if (value == null || value === false) return;
         if (key === "class") node.className = value;
         else if (key === "text") node.textContent = value;
+        // Set styles through the DOM, not a style attribute, so the page's
+        // security policy can block inline styles.
+        else if (key === "style") node.style.cssText = value;
         else node.setAttribute(key, value);
       });
     }
@@ -932,3 +935,10 @@
   try { restore(JSON.parse(localStorage.getItem(KEY))); } catch (error) { /* keep the example */ }
   render();
 })();
+
+// Menu toggle for small screens. Kept here, not inline, so the page's
+// security policy can block inline scripts.
+document.getElementById("navToggle").addEventListener("click", function () {
+  document.getElementById("navLinks").classList.toggle("open");
+  document.getElementById("navToggle").classList.toggle("active");
+});

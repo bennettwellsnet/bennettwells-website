@@ -44,6 +44,9 @@
       Object.keys(attrs).forEach(function (k) {
         if (k === "text") node.textContent = attrs[k];
         else if (k === "class") node.className = attrs[k];
+        // Set styles through the DOM, not a style attribute, so the page's
+        // security policy can block inline styles.
+        else if (k === "style") node.style.cssText = attrs[k];
         else if (attrs[k] === true) node.setAttribute(k, "");
         else if (attrs[k] !== false && attrs[k] != null) node.setAttribute(k, attrs[k]);
       });
@@ -481,3 +484,10 @@
   renderItems();
   render();
 })();
+
+// Menu toggle for small screens. Kept here, not inline, so the page's
+// security policy can block inline scripts.
+document.getElementById("navToggle").addEventListener("click", function () {
+  document.getElementById("navLinks").classList.toggle("open");
+  document.getElementById("navToggle").classList.toggle("active");
+});
