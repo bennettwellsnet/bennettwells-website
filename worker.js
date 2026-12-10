@@ -133,7 +133,7 @@ For each item give:
 - confidence: high, medium, or low, for how sure you are what the item is.
 - note: optional, a few words on condition or anything that drives the price.
 
-Call the record_items tool once with every item. If the photo shows no items, call it with an empty list.`;
+Always answer by calling the record_items tool once with every item. Do not answer in text. If the photo shows no items, call it with an empty list.`;
 
 const TOOL = {
   name: 'record_items',
@@ -180,6 +180,20 @@ export function cleanItems(raw) {
   }));
 }
 
+// Backup for a reply that lists the items as JSON text instead of calling the tool.
+export function itemsFromText(content) {
+  const text = (content || []).filter((c) => c.type === 'text').map((c) => c.text || '').join('\n');
+  const start = text.indexOf('{');
+  const end = text.lastIndexOf('}');
+  if (start < 0 || end <= start) return [];
+  try {
+    const parsed = JSON.parse(text.slice(start, end + 1));
+    return Array.isArray(parsed.items) ? parsed.items : [];
+  } catch (e) {
+    return [];
+  }
+}
+
 export async function identify(request, env, fetchImpl = fetch) {
   const who = await verifyAccess(request, env, fetchImpl);
   if (!who) return json(401, { error: 'signin', message: 'Sign in to use photo lookup.' });
@@ -216,7 +230,9 @@ export async function identify(request, env, fetchImpl = fetch) {
         model: env.ANTHROPIC_MODEL || DEFAULT_MODEL,
         max_tokens: 4000,
         tools: [TOOL],
-        tool_choice: { type: 'tool', name: 'record_items' },
+        // Newer models reject a forced tool_choice ("tool" or "any"), so let the
+        // model choose; the prompt tells it to call record_items.
+        tool_choice: { type: 'auto' },
         messages: [{
           role: 'user',
           content: [
@@ -250,7 +266,7 @@ export async function identify(request, env, fetchImpl = fetch) {
   }
   const out = await res.json();
   const call = (out.content || []).find((c) => c.type === 'tool_use' && c.name === 'record_items');
-  const items = cleanItems(call && call.input && call.input.items);
+  const items = cleanItems(call && call.input ? call.input.items : itemsFromText(out.content));
   return json(200, { items });
 }
 

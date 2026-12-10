@@ -1,7 +1,7 @@
 // Tests for the photo lookup in worker.js. Run with: npm test
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { verifyAccess, cleanItems, identify } from '../worker.js';
+import worker, { verifyAccess, cleanItems, identify, itemsFromText } from '../worker.js';
 
 const TEAM = 'example.cloudflareaccess.com';
 const AUD = 'aud-123';
@@ -97,7 +97,8 @@ test('identify sends the photo to Claude and returns cleaned items', async () =>
   assert.equal(call.init.headers['x-api-key'], 'test-key');
   const sent = JSON.parse(call.init.body);
   assert.equal(sent.messages[0].content[0].source.data, 'QUJD');
-  assert.equal(sent.tool_choice.name, 'record_items');
+  assert.equal(sent.tool_choice.type, 'auto');
+  assert.equal(sent.tools[0].name, 'record_items');
 });
 
 test('identify rejects bad images and reports a missing key', async () => {
@@ -137,4 +138,15 @@ test('identify passes on the reason for a rejected request', async () => {
   assert.equal(res.status, 502);
   const body = await res.json();
   assert.ok(body.message.includes('(400): Your credit balance is too low.'));
+});
+
+test('identify falls back to items written as JSON text', async () => {
+  const reply = () => new Response(JSON.stringify({
+    content: [{ type: 'text', text: 'Here you go: {"items":[{"name":"Lamp","cuft":2,"replace":40,"resale":10,"confidence":"high"}]}' }],
+  }));
+  const res = await identify(req({ 'Cf-Access-Jwt-Assertion': await token() }), env, fakeFetch(reply));
+  const body = await res.json();
+  assert.equal(body.items.length, 1);
+  assert.equal(body.items[0].name, 'Lamp');
+  assert.deepEqual(itemsFromText([{ type: 'text', text: 'no json here' }]), []);
 });
