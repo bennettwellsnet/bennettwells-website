@@ -129,6 +129,7 @@
       fuelPrice: fieldNumber("fuel", 0),
       taxPct: fieldNumber("tax", 0),
       extras: fieldNumber("extras", 0),
+      dayValue: fieldNumber("dayValue", 0),
       airfareRt: fieldNumber("airfareRt", 0),
       airfareOw: fieldNumber("airfareOw", 0),
       shipping: fieldNumber("shipping", 0),
@@ -482,15 +483,28 @@
       : money(save) + " under " + planName(next) + ". About " + qty(best.daysAway, "day") + " away" +
         (best.milesDriven ? ", " + Math.round(best.milesDriven).toLocaleString("en-US") + " miles driven." : ".");
     var root = $("verdict");
+    var timed = view.dayValue > 0;
     root.textContent = "";
-    root.appendChild(el("p", { class: "kicker", text: "Lowest cash cost" }));
+    root.appendChild(el("p", { class: "kicker", text: timed ? "Lowest cost, counting your time" : "Lowest cash cost" }));
     root.appendChild(el("h2", { text: planName(best) }));
     root.appendChild(el("p", { class: "price", text: money(best.total) }));
     root.appendChild(el("p", { text: detail }));
+    if (timed) {
+      var parts = [money(best.cash) + " in cash, plus " + money(best.time) + " of your time."];
+      var cheap = view.cashBest;
+      if (cheap.id !== best.id) {
+        var extraDays = cheap.daysAway - best.daysAway;
+        parts.push("Counting cash only, " + planName(cheap) + " is cheapest at " + money(cheap.cash) +
+          (extraDays > 0 ? ", but it takes " + qty(extraDays, "more day") + " away." : "."));
+      } else {
+        parts.push("It is also the cheapest in cash alone.");
+      }
+      root.appendChild(el("p", { class: "time-note", text: parts.join(" ") }));
+    }
     root.appendChild(el("p", { class: "route", text: routeLine() }));
     root.appendChild(el("p", { class: "handoff" }, [
       fromKeep ? "Unit size and miles came from Keep or Replace. " : "Not sure it is all worth hauling? ",
-      el("a", { href: keepLink(best), text: (fromKeep ? "Send " : "Use ") + money(best.total) + " as the moving quote in Keep or Replace" }),
+      el("a", { href: keepLink(best), text: (fromKeep ? "Send " : "Use ") + money(best.cash) + (view.dayValue > 0 ? " in cash" : "") + " as the moving quote in Keep or Replace" }),
       fromKeep ? " to see what is worth keeping." : " and see which things to sell instead."
     ]));
   }
@@ -500,7 +514,7 @@
     root.textContent = "";
     var max = view.ranked[view.ranked.length - 1].total || 1;
     var bars = el("div", { class: "bars" });
-    bars.appendChild(el("p", { class: "bar-caption", text: "Longer bar, higher cash cost." }));
+    bars.appendChild(el("p", { class: "bar-caption", text: view.dayValue > 0 ? "Longer bar, higher cost, counting your time." : "Longer bar, higher cash cost." }));
     view.scenarios.forEach(function (scenario) {
       var best = scenario.id === view.best.id;
       var width = Math.max(6, Math.round(scenario.total / max * 100));
@@ -583,6 +597,7 @@
         fuel: $("fuel").value,
         tax: $("tax").value,
         extras: $("extras").value,
+        dayValue: $("dayValue").value,
         airfareRt: $("airfareRt").value,
         airfareOw: $("airfareOw").value,
         shipping: $("shipping").value,
@@ -971,7 +986,7 @@
   }
 
   function keepLink(best) {
-    var params = "?haul=" + Math.round(best.total) +
+    var params = "?haul=" + Math.round(best.cash) +
       "&miles=" + Math.max(0, Math.round(fieldNumber("miles", 0))) +
       "&plan=" + encodeURIComponent(planName(best));
     return "/keep-or-replace/" + params;
@@ -1002,6 +1017,7 @@
     $("fuel").value = String(fresh.fuelPrice);
     $("tax").value = String(fresh.taxPct);
     $("extras").value = "0";
+    $("dayValue").value = "0";
     $("vQuote").value = "0";
     $("tQuote").value = "0";
     $("vQuoteFuel").checked = false;
