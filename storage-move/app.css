@@ -671,3 +671,6 @@ input:focus {
   line-height: 1.5;
 }
 .share-banner .linkish { font-size: 0.9rem; }
+
+/* Time value */
+.verdict .time-note { margin-top: 10px; color: rgba(255, 255, 255, 0.86); }

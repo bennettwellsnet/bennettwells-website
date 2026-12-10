@@ -162,16 +162,23 @@
       shown.push({
         label: scenario.lines[i].label,
         note: scenario.lines[i].note,
-        dollars: dollars
+        dollars: dollars,
+        isTime: !!scenario.lines[i].isTime
       });
     }
     var total = 0;
-    for (var j = 0; j < shown.length; j++) total += shown[j].dollars;
+    var cash = 0;
+    for (var j = 0; j < shown.length; j++) {
+      total += shown[j].dollars;
+      if (!shown[j].isTime) cash += shown[j].dollars;
+    }
     var copy = {};
     for (var key in scenario) if (Object.prototype.hasOwnProperty.call(scenario, key)) copy[key] = scenario[key];
     copy.lines = shown;
     copy.exact = scenario.total;
     copy.total = total;
+    copy.cash = cash;
+    copy.time = total - cash;
     return copy;
   }
 
@@ -213,6 +220,7 @@
     var vQuote = clamp(num(vehicle.oneWayQuote, 0), 0, 100000);
     var tQuote = clamp(num(truck.oneWayQuote, 0), 0, 100000);
     var quoteFuel = !!truck.quoteIncludesFuel;
+    var dayValue = clamp(num(raw.dayValue, 0), 0, 5000);
 
     function fuelCost(driven, mpg) {
       return driven / mpg * fuelPrice;
@@ -420,8 +428,22 @@
       };
     }
 
-    var scenarios = [flyShip(), driveVehicle(), driveTruck(), flyDriveVehicle(), flyDriveTruck()];
+    // Optional: what a day away is worth, per person. Cash stays separate so
+    // the page can still say which plan costs the least money.
+    function withTime(scenario) {
+      scenario.cash = scenario.total;
+      var time = line("Your time", scenario.daysAway * people * dayValue,
+        qty(scenario.daysAway, "day") + " away · " + (people === 1 ? "1 person" : people + " people") + " · $" + dayValue + "/day");
+      time.isTime = true;
+      scenario.timeCost = time.amount;
+      scenario.lines.push(time);
+      scenario.total = round2(scenario.cash + time.amount);
+      return scenario;
+    }
+
+    var scenarios = [flyShip(), driveVehicle(), driveTruck(), flyDriveVehicle(), flyDriveTruck()].map(withTime);
     return {
+      dayValue: dayValue,
       miles: miles,
       milesPerDay: perDay,
       packDays: packDays,
@@ -434,7 +456,12 @@
   function present(result) {
     var scenarios = result.scenarios.map(presentScenario);
     var ranked = rank(scenarios);
+    var byCash = scenarios.slice().sort(function (a, b) {
+      return a.cash - b.cash || a.daysAway - b.daysAway || a.milesDriven - b.milesDriven;
+    });
     return {
+      dayValue: result.dayValue || 0,
+      cashBest: byCash[0],
       miles: result.miles,
       milesPerDay: result.milesPerDay,
       packDays: result.packDays,
@@ -465,6 +492,7 @@
       fuelPrice: 3.45,
       taxPct: 12,
       extras: 0,
+      dayValue: 0,
       airfareMode: "auto",
       airfareRt: fares.rt,
       airfareOw: fares.ow,

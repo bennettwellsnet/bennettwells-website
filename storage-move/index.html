@@ -95,6 +95,9 @@
 </div>
 </div>
 <p class="hint">Days at the unit are full days of packing, added to the drive. Set this to 0 if you will load up and leave the day you arrive.</p>
+<label for="dayValue">A day away is worth <span>per person, optional</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="dayValue" name="dayValue" type="number" inputmode="decimal" min="0" max="5000" step="10" value="0"></div>
+<p class="hint">The plans take different numbers of days. Put a price on a day away, such as a day's pay or a vacation day, and it counts toward each plan. Leave it at $0 to compare cash only.</p>
 </fieldset>
 
 <fieldset>
@@ -265,7 +268,7 @@
 <p>Days at the unit are added to the time on the road. Short out-and-backs share days when the miles fit in your daily pace. A leg longer than one driving day adds a hotel night for each extra day on that leg. Lodging is one room. If more than two people are going, raise the nightly rate.</p>
 <p>Drive both ways keeps the rental the whole trip. Miles are the one-way distance, times two, times the number of loads. Fly there and drive back buys one-way tickets out. Anyone who does not fit in the cab also flies home. That rental is one-way, and it is priced for the drive home, not the days you spend packing. Extra loads add the miles to go back to the unit.</p>
 <p>A passenger vehicle is a daily rate, plus a drop fee if it is one-way. A truck round trip is a daily rate plus a per-mile charge, and you still buy fuel. A truck one-way is a base plus per-mile stand-in until you paste a quote. Rental tax applies to the rental only.</p>
-<p>Loads are a guess from the unit size. Fares and the shipping figure follow the distance until you edit them. Tolls, food, insurance, and your time stay out unless you type them under tolls and extras. Distance lookup uses OpenStreetMap and the public OSRM server. It only accepts places in the United States, and it turns down a drive that enters another country. If lookup is unavailable, type the miles.</p>
+<p>Loads are a guess from the unit size. Fares and the shipping figure follow the distance until you edit them. Tolls, food, and insurance stay out unless you type them under tolls and extras. Your time stays out unless you put a price on a day away. Then each plan adds its days away, times the people going, times that price. The answer shows the cash part on its own, and which plan is cheapest in cash alone. The link to Keep or Replace sends only the cash. Distance lookup uses OpenStreetMap and the public OSRM server. It only accepts places in the United States, and it turns down a drive that enters another country. If lookup is unavailable, type the miles.</p>
 <p>The quote links open Google Flights, a rental-car search, U-Haul, and Penske on the leave date you set. Paste a price back into the fare or the one-way quote. Until you do, the form keeps the stand-in rates.</p>
 <p>Keep or Replace can open this page with its unit size and miles. The link under the answer sends the lowest total back there as a moving quote, to weigh against selling things and buying them again.</p>
 <p>This is a planning estimate. It is not a quote from an airline, a rental company, or a freight carrier.</p>

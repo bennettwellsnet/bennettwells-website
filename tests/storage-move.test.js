@@ -176,3 +176,42 @@ test("defaultInputs: the example trip matches what the page shows on first load"
   assert.equal(d.shipping, H.suggestShipping("10x10", 1672).amount);
   assert.equal(d.airfareRt, H.suggestAirfare(1672).rt);
 });
+
+test("time value: $0 a day changes nothing", () => {
+  const r = H.calculate(inputs({ dayValue: 0 }));
+  r.scenarios.forEach((s) => {
+    assert.equal(s.timeCost, 0, s.id);
+    assert.equal(s.total, s.cash, s.id);
+  });
+  const view = H.present(r);
+  view.scenarios.forEach((s) => assert.ok(!s.lines.some((l) => l.isTime), s.id + " shows no time line"));
+});
+
+test("time value: days away × people × the daily value, added to the cash", () => {
+  const r = H.calculate(inputs({ dayValue: 100, people: 2 }));
+  // Drive both ways is 2 days away; fly there and drive back is 1.
+  const dv = byId(r, "drive-vehicle");
+  assert.equal(dv.timeCost, 2 * 2 * 100);
+  assert.equal(dv.cash, 200 + 20 + 108);
+  assert.equal(dv.total, dv.cash + 400);
+  assert.equal(byId(r, "flydrive-vehicle").timeCost, 1 * 2 * 100);
+  assert.equal(byId(r, "fly-ship").timeCost, 2 * 2 * 100);
+});
+
+test("time value: a high enough day value flips the winner to the faster plan", () => {
+  // Cash: drive both ways $328 (2 days) against fly there, drive back $584 (1 day).
+  // At $300 a day: $928 against $884.
+  const view = H.present(H.calculate(inputs({ dayValue: 300 })));
+  assert.equal(view.cashBest.id, "drive-vehicle");
+  assert.equal(view.best.id, "flydrive-vehicle");
+  assert.equal(view.best.cash, 584);
+  assert.equal(view.best.time, 300);
+  assert.equal(view.best.total, 884);
+  assert.equal(view.dayValue, 300);
+});
+
+test("time value: out of range is clamped", () => {
+  assert.equal(H.calculate(inputs({ dayValue: -50 })).dayValue, 0);
+  assert.equal(H.calculate(inputs({ dayValue: 99999 })).dayValue, 5000);
+  assert.equal(H.calculate(inputs({ dayValue: "x" })).dayValue, 0);
+});
