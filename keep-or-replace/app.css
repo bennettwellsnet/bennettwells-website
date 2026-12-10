@@ -889,3 +889,49 @@ input:focus {
 .c-answer small.close { color: #8a6a1f; font-weight: 600; }
 .item-row.is-close .c-name input { border-left: 3px solid var(--gold); }
 .verdict .close-calls { margin-top: 10px; color: rgba(255, 255, 255, 0.86); }
+
+/* ----- Add from photo ----- */
+.photo-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.photo-btn { width: auto; margin-top: 0; background: var(--gold); color: var(--navy-deep); }
+.photo-btn:hover { background: #b8963c; }
+.photo-status { margin: 0; flex: 1 1 240px; }
+.photo-status.photo-error { color: #9b2c2c; }
+.photo-review {
+  margin-top: 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+  background: var(--bg-alt);
+}
+.photo-head { display: flex; gap: 14px; align-items: flex-start; }
+.photo-head h3 { margin: 0 0 4px; color: var(--navy); }
+.photo-thumb {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  flex: none;
+}
+.photo-list { list-style: none; margin: 14px 0 0; padding: 0; }
+.photo-item {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+.photo-item input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.photo-item label { display: flex; flex-direction: column; gap: 2px; cursor: pointer; }
+.photo-name { font-weight: 600; color: var(--navy); }
+.photo-meta { font-size: 0.92rem; }
+.photo-note { font-size: 0.85rem; color: #64748b; }
+.photo-item.conf-low .photo-note { color: #9b2c2c; }
+.photo-actions { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
+.photo-actions .lookup { width: auto; margin-top: 0; }
