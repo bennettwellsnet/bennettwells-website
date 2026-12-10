@@ -7,10 +7,12 @@
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://unpkg.com; font-src 'self' https://fonts.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net data:; img-src 'self' data: blob: https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com https://*.tile.openstreetmap.org https://tiles.openfreemap.org; connect-src 'self' https://api.spacexdata.com https://router.project-osrm.org https://nominatim.openstreetmap.org https://*.basemaps.cartocdn.com https://basemaps.cartocdn.com https://tiles.openfreemap.org; worker-src 'self' blob: https://unpkg.com; frame-ancestors 'none'
 
 # Stricter policy for the moving tools: no inline scripts, no outside scripts.
+# Keep or Replace may call this site only (connect-src 'self') for the photo
+# lookup at /api/identify, and show the photo preview (img-src blob:).
 # "! Content-Security-Policy" drops the site-wide policy above for these paths.
 /keep-or-replace/*
   ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; upgrade-insecure-requests; connect-src 'none'; form-action 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; base-uri 'none'; frame-ancestors 'none'; upgrade-insecure-requests; connect-src 'self'; form-action 'none'
 
 /storage-move/*
   ! Content-Security-Policy

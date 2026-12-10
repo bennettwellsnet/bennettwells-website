@@ -199,6 +199,13 @@
 <select id="preset"></select>
 <button type="button" class="lookup add-btn" id="add">Add item</button>
 </div>
+<div class="photo-row" id="photo">
+<button type="button" class="lookup photo-btn" id="photo-btn">Add from photo</button>
+<input type="file" id="photo-input" accept="image/*" class="sr" tabindex="-1" aria-hidden="true">
+<p class="hint photo-status" id="photo-status" role="status"></p>
+</div>
+<p class="hint">Add from photo sends one picture to Claude, which lists what it sees with a size, a new price, and a resale price. You check the list before anything is added. It is only for the site owner, behind a sign-in.</p>
+<div class="photo-review" id="photo-review" hidden></div>
 <p class="hint">Keep it is what this item adds to the bill: its freight, plus rent only when it pushes you into a bigger unit. Replace it is the price to buy it again, less what you get for selling it now. The note under each answer says how long storage can run before the answer flips. A close call is an item whose answer changes when resale prices are lower or higher.</p>
 </section>
 
@@ -212,7 +219,8 @@
 <p>Units come in steps, so rent is not split evenly. Keep it in the item list is what that one item adds to the best mix: its freight, and more rent only if it is what pushes you into a bigger unit. Selling one bookcase rarely saves rent. Selling enough to drop from a 10×10 to a 5×10 does. Best mix tries every single swap from three starting points until no swap saves money, so it always costs the same as or less than the other two plans.</p>
 <p>The note under each answer comes from running the best mix at every month from 0 to 72. It shows the month where that item would switch from keep to sell.</p>
 <p>Resale prices are the hardest number to know. The best mix is run twice more, with every resale price lower and then higher by the amount you set, 40% to start. An item is a close call when its answer is not the same in all three. The answer card lists the close calls and the cost of the best mix across that range. Look up those prices before you decide.</p>
-<p>Your time, the hassle of selling, wear in storage, and what something means to you stay out of the math. Mark those things never sell. Your list is saved in this browser only, unless you copy a link to the plan. The link carries the list itself; nothing goes to a server.</p>
+<p>Your time, the hassle of selling, wear in storage, and what something means to you stay out of the math. Mark those things never sell. Your list is saved in this browser only, unless you copy a link to the plan. The link carries the list itself; the list never goes to a server.</p>
+<p>Add from photo is the one exception to the page staying in your browser. The photo, shrunk to about 1,500 pixels, goes through this site to Anthropic's Claude, which sends back the items it sees. The site does not keep the photo. Its sizes and prices are estimates from a picture, so treat them like any other stand-in number.</p>
 <p>This is a planning estimate. It is not a quote from a storage company, a mover, or a store.</p>
 </div>
 </details>
@@ -228,5 +236,6 @@
 <noscript><p class="noscript">Keep or Replace needs JavaScript to compare the plans.</p></noscript>
 <script src="/keep-or-replace/calc.js"></script>
 <script src="/keep-or-replace/app.js"></script>
+<script src="/keep-or-replace/photo.js"></script>
 </body>
 </html>

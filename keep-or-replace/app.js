@@ -676,6 +676,21 @@
   wire();
   renderItems();
   render();
+
+  // Lets photo.js add the items Claude found in a photo.
+  window.KeepOrReplaceApp = {
+    addItems: function (list) {
+      var added = 0;
+      (list || []).forEach(function (p) {
+        if (state.items.length >= 200) return;
+        state.items.push(withId(p));
+        added++;
+      });
+      renderItems();
+      schedule();
+      return added;
+    }
+  };
 })();
 
 // Menu toggle for small screens. Kept here, not inline, so the page's

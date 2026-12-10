@@ -1,14 +1,29 @@
-// Static-assets-only Worker for bennettwells.net.
+// Worker + static assets for bennettwells.net.
 // Workers Builds runs `npx wrangler deploy` from the repo root; without this
 // file Wrangler sees the functions/ directory, assumes a Pages project, and
 // refuses to deploy.
+//
+// Static files are served straight from assets. worker.js runs only for
+// /api/* (the photo lookup on Keep or Replace), which sits behind Cloudflare
+// Access. The Anthropic API key is a secret set in the dashboard
+// (ANTHROPIC_API_KEY), never in this file.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "bennettwells-website",
+  "main": "worker.js",
   "compatibility_date": "2026-10-01",
   "assets": {
     "directory": ".",
-    "not_found_handling": "404-page"
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+  "vars": {
+    // Cloudflare Access team domain and the Application Audience (AUD) tag
+    // of the "Photo lookup" Access app. Not secrets. Empty means the photo
+    // lookup refuses every request.
+    "ACCESS_TEAM_DOMAIN": "floral-salad-114d.cloudflareaccess.com",
+    "ACCESS_AUD": "36b73faa5f39cdb3d5f87598b6e11b5f7a73c90b0b46b6055a456a4cdb817d10"
   },
   "routes": [
     { "pattern": "bennettwells.net", "custom_domain": true }
