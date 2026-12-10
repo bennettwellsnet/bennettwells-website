@@ -70,7 +70,8 @@
     skipUnit: true,      // no unit if every kept item fits in the car
     sellKeep: 80,        // % of the resale price you actually pocket
     buyPct: 100,         // replacements at this % of new price (used = lower)
-    priceGrowth: 3       // % per year that replacement prices rise
+    priceGrowth: 3,      // % per year that replacement prices rise
+    resaleSpread: 40     // test resale prices this % lower and higher
   };
 
   function num(value, fallback) {
@@ -286,6 +287,44 @@
     return { curve: curve, firstSold: firstSold };
   }
 
+  // Rerun the plan with every resale price lower and higher by the spread.
+  // An item is a close call when its keep-or-sell answer is not the same in
+  // all three runs. Pass the base compare() result to skip running it again.
+  function resaleCheck(items, settings, units, base) {
+    var s = Object.assign({}, DEFAULTS, settings || {});
+    var spread = Math.min(90, Math.max(0, num(s.resaleSpread, 0))) / 100;
+    base = base || compare(items, s, units);
+    if (spread <= 0) return null;
+
+    function shifted(factor) {
+      return compare(items.map(function (it) {
+        return Object.assign({}, it, { resale: clampMin(num(it.resale, 0), 0) * factor });
+      }), s, units);
+    }
+
+    var low = shifted(1 - spread);
+    var high = shifted(1 + spread);
+    var perItem = items.map(function (it, i) {
+      var answers = [low.perItem[i].kept, base.perItem[i].kept, high.perItem[i].kept];
+      return {
+        item: it,
+        lowKept: answers[0],
+        kept: answers[1],
+        highKept: answers[2],
+        closeCall: !it.mustKeep && (answers[0] !== answers[1] || answers[1] !== answers[2])
+      };
+    });
+    return {
+      spread: spread,
+      low: low,
+      high: high,
+      // Lower resale means less back from selling, so the best mix costs more.
+      range: { min: high.smart.total, max: low.smart.total },
+      perItem: perItem,
+      closeCalls: perItem.filter(function (p) { return p.closeCall; }).map(function (p) { return p.item; })
+    };
+  }
+
   var api = {
     UNITS: UNITS,
     PRESETS: PRESETS,
@@ -297,6 +336,7 @@
     keepCost: keepCost,
     compare: compare,
     scan: scan,
+    resaleCheck: resaleCheck,
     totalCuft: totalCuft,
     freightPerCuft: freightPerCuft
   };

@@ -146,6 +146,9 @@
 <p class="hint">You pocket less than the asking price after haggling, listing fees, and the things that never sell. Buy again below 100% if you would shop used or on sale.</p>
 <label for="priceGrowth">Prices rise <span>per year</span></label>
 <div class="money"><span aria-hidden="true">%</span><input id="priceGrowth" type="number" inputmode="decimal" min="-20" max="30" step="0.5"></div>
+<label for="resaleSpread">Resale could be off by <span>checked lower and higher</span></label>
+<div class="money"><span aria-hidden="true">%</span><input id="resaleSpread" type="number" inputmode="numeric" min="0" max="90" step="10"></div>
+<p class="hint">Resale prices are the roughest guess on the page. The answer is rerun with every resale price this much lower and higher. Items whose answer changes are marked close calls. Set 0 to turn it off.</p>
 </fieldset>
 
 <div class="form-actions">
@@ -196,7 +199,7 @@
 <select id="preset"></select>
 <button type="button" class="lookup add-btn" id="add">Add item</button>
 </div>
-<p class="hint">Keep it is what this item adds to the bill: its freight, plus rent only when it pushes you into a bigger unit. Replace it is the price to buy it again, less what you get for selling it now. The note under each answer says how long storage can run before the answer flips.</p>
+<p class="hint">Keep it is what this item adds to the bill: its freight, plus rent only when it pushes you into a bigger unit. Replace it is the price to buy it again, less what you get for selling it now. The note under each answer says how long storage can run before the answer flips. A close call is an item whose answer changes when resale prices are lower or higher.</p>
 </section>
 
 <details class="method">
@@ -208,6 +211,7 @@
 <p>Replacing an item costs its new price, times the buy-again percentage, raised by the yearly price increase for the time you wait. What you pocket from selling it now comes off that.</p>
 <p>Units come in steps, so rent is not split evenly. Keep it in the item list is what that one item adds to the best mix: its freight, and more rent only if it is what pushes you into a bigger unit. Selling one bookcase rarely saves rent. Selling enough to drop from a 10×10 to a 5×10 does. Best mix tries every single swap from three starting points until no swap saves money, so it always costs the same as or less than the other two plans.</p>
 <p>The note under each answer comes from running the best mix at every month from 0 to 72. It shows the month where that item would switch from keep to sell.</p>
+<p>Resale prices are the hardest number to know. The best mix is run twice more, with every resale price lower and then higher by the amount you set, 40% to start. An item is a close call when its answer is not the same in all three. The answer card lists the close calls and the cost of the best mix across that range. Look up those prices before you decide.</p>
 <p>Your time, the hassle of selling, wear in storage, and what something means to you stay out of the math. Mark those things never sell. Your list is saved in this browser only, unless you copy a link to the plan. The link carries the list itself; nothing goes to a server.</p>
 <p>This is a planning estimate. It is not a quote from a storage company, a mover, or a store.</p>
 </div>

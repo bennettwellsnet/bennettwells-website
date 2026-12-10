@@ -884,3 +884,8 @@ input:focus {
   line-height: 1.5;
 }
 .share-banner .linkish { font-size: 0.9rem; }
+
+/* Resale range: close calls */
+.c-answer small.close { color: #8a6a1f; font-weight: 600; }
+.item-row.is-close .c-name input { border-left: 3px solid var(--gold); }
+.verdict .close-calls { margin-top: 10px; color: rgba(255, 255, 255, 0.86); }
