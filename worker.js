@@ -231,7 +231,22 @@ export async function identify(request, env, fetchImpl = fetch) {
   }
   if (!res.ok) {
     const status = res.status === 429 || res.status === 529 ? 503 : 502;
-    return json(status, { error: 'upstream', message: 'The AI service returned an error (' + res.status + '). Try again in a minute.' });
+    // For a rejected request (4xx other than rate limits), pass on Anthropic's
+    // own one-line reason, such as a low credit balance or a bad model name.
+    // It never contains the API key. Server errors stay generic.
+    let reason = '';
+    if (res.status >= 400 && res.status < 500 && res.status !== 429) {
+      try {
+        const err = await res.json();
+        reason = String((err && err.error && err.error.message) || '').replace(/\s+/g, ' ').slice(0, 200);
+      } catch (e) {
+        reason = '';
+      }
+    }
+    const message = reason
+      ? 'The AI service refused the photo (' + res.status + '): ' + reason
+      : 'The AI service returned an error (' + res.status + '). Try again in a minute.';
+    return json(status, { error: 'upstream', message });
   }
   const out = await res.json();
   const call = (out.content || []).find((c) => c.type === 'tool_use' && c.name === 'record_items');

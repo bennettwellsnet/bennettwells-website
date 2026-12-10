@@ -130,3 +130,11 @@ test('the Worker only answers /api routes and blocks GET on identify', async () 
   assert.equal((await worker.fetch(new Request('https://bennettwells.net/api/identify/signin'), e)).status, 401);
   assert.equal(await (await worker.fetch(new Request('https://bennettwells.net/index.html'), e)).text(), 'asset');
 });
+
+test('identify passes on the reason for a rejected request', async () => {
+  const res = await identify(req({ 'Cf-Access-Jwt-Assertion': await token() }), env,
+    fakeFetch(() => new Response(JSON.stringify({ type: 'error', error: { type: 'invalid_request_error', message: 'Your credit balance is too low.' } }), { status: 400 })));
+  assert.equal(res.status, 502);
+  const body = await res.json();
+  assert.ok(body.message.includes('(400): Your credit balance is too low.'));
+});
