@@ -14,6 +14,7 @@
   var storagePlace = null;
   var searchTimer = 0;
   var searchSeq = 0;
+  var fromKeep = false;
 
   var GROUPS = [
     {
@@ -487,6 +488,11 @@
     root.appendChild(el("p", { class: "price", text: money(best.total) }));
     root.appendChild(el("p", { text: detail }));
     root.appendChild(el("p", { class: "route", text: routeLine() }));
+    root.appendChild(el("p", { class: "handoff" }, [
+      fromKeep ? "Unit size and miles came from Keep or Replace. " : "Not sure it is all worth hauling? ",
+      el("a", { href: keepLink(best), text: (fromKeep ? "Send " : "Use ") + money(best.total) + " as the moving quote in Keep or Replace" }),
+      fromKeep ? " to see what is worth keeping." : " and see which things to sell instead."
+    ]));
   }
 
   function renderBreakdown(view) {
@@ -829,7 +835,47 @@
     }
   }
 
+  // Keep or Replace links here with ?unit=<id>&miles=<one-way miles>.
+  function applyHandoff() {
+    var params;
+    try { params = new URLSearchParams(window.location.search); } catch (error) { return; }
+    var unit = params.get("unit");
+    var miles = Number(params.get("miles"));
+    var unitOk = H.UNITS.some(function (item) { return item.id === unit; });
+    var milesOk = params.has("miles") && isFinite(miles) && miles > 0 && miles <= 10000;
+    if (!unitOk && !milesOk) return;
+    if (unitOk) {
+      unitId = unit;
+      vehicleLoadsCustom = false;
+      truckLoadsCustom = false;
+      applySuggestedLoads();
+    }
+    if (milesOk) {
+      // Different miles mean the saved cities no longer match the trip.
+      if (Math.round(fieldNumber("miles", 0)) !== Math.round(miles)) {
+        $("home").value = "";
+        $("storage").value = "";
+        homePlace = null;
+        storagePlace = null;
+      }
+      $("miles").value = String(Math.round(miles));
+      if (airfareMode === "auto") fillFares();
+      $("lookup-status").textContent = "Miles from Keep or Replace. Look up the two places to replace them.";
+    }
+    if (unitOk && shippingMode === "auto") fillShipping();
+    fromKeep = params.get("from") === "keep-or-replace";
+    try { window.history.replaceState(null, "", window.location.pathname); } catch (error) { /* ignore */ }
+  }
+
+  function keepLink(best) {
+    var params = "?haul=" + Math.round(best.total) +
+      "&miles=" + Math.max(0, Math.round(fieldNumber("miles", 0))) +
+      "&plan=" + encodeURIComponent(planName(best));
+    return "/keep-or-replace/" + params;
+  }
+
   function resetExample() {
+    fromKeep = false;
     try { localStorage.removeItem(KEY); } catch (error) { /* ignore */ }
     var fresh = H.defaultInputs();
     unitId = fresh.unitId;
@@ -933,6 +979,7 @@
   });
 
   try { restore(JSON.parse(localStorage.getItem(KEY))); } catch (error) { /* keep the example */ }
+  applyHandoff();
   render();
 })();
 

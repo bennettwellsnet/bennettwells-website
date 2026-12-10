@@ -15,6 +15,7 @@
 
   var state = fresh();
   var nextId = 1;
+  var haulNote = "";
   var renderTimer = 0;
 
   function fresh() {
@@ -103,6 +104,40 @@
     if (Array.isArray(saved.items)) state.items = saved.items.slice(0, 200).map(withId);
   }
 
+  // ----- handoff from Storage Haul -----
+  // Storage Haul links here with ?haul=<total>&miles=<one-way miles>&plan=<name>.
+  // Its total already covers your own travel, so Your trip drops to $0.
+  function applyHandoff() {
+    var params;
+    try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+    if (!params.has("haul")) return;
+    var haul = Number(params.get("haul"));
+    if (!isFinite(haul) || haul <= 0 || haul > 1000000) return;
+    state.moveQuote = Math.round(haul);
+    state.tripCost = 0;
+    var miles = Number(params.get("miles"));
+    if (isFinite(miles) && miles > 0 && miles <= 10000) state.miles = Math.round(miles);
+    var plan = String(params.get("plan") || "").replace(/[^\w\s,.()\u00d7-]/g, "").slice(0, 60).trim();
+    haulNote = "From Storage Haul" + (plan ? ": " + plan : "") + ", " + money(state.moveQuote) +
+      " to bring the whole list home. That price includes your trip, so Your trip is set to $0.";
+    try { window.history.replaceState(null, "", window.location.pathname); } catch (e) { /* ignore */ }
+  }
+
+  // Link to Storage Haul with the unit that holds the whole list and the miles.
+  function haulLink(result) {
+    var cu = result.totalCuft;
+    if (cu <= 0) return null;
+    var u = units();
+    var unit = K.pickUnit(cu, u);
+    var count = Math.max(1, Math.ceil(cu / unit.capacity));
+    var miles = Math.max(0, Math.round(Number(state.miles) || 0));
+    return {
+      href: "/storage-move/?unit=" + encodeURIComponent(unit.id) + "&miles=" + miles + "&from=keep-or-replace",
+      label: unit.label + (count > 1 ? " ×" + count : ""),
+      miles: miles
+    };
+  }
+
   // ----- form wiring -----
   function fillForm() {
     $("months").value = Math.min(48, state.months);
@@ -145,7 +180,11 @@
       schedule();
     });
     SETTINGS.forEach(function (k) {
-      $(k).addEventListener("input", function () { state[k] = $(k).value; schedule(); });
+      $(k).addEventListener("input", function () {
+        state[k] = $(k).value;
+        if (k === "moveQuote" || k === "tripCost") haulNote = "";
+        schedule();
+      });
     });
     $("skipUnit").addEventListener("change", function () { state.skipUnit = $("skipUnit").checked; schedule(); });
 
@@ -162,6 +201,7 @@
 
     $("reset").addEventListener("click", function () {
       state = fresh();
+      haulNote = "";
       try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
       fillForm();
       renderItems();
@@ -284,6 +324,11 @@
     renderChart(data, maxM, result);
     updateItemOutputs(result, sc.firstSold);
     renderTotals(result, u);
+    var link = haulLink(result);
+    var formLink = $("haul-link");
+    if (formLink) formLink.href = link ? link.href : "/storage-move/";
+    $("haul-note").textContent = haulNote;
+    $("haul-note").hidden = !haulNote;
     save();
   }
 
@@ -353,6 +398,15 @@
     }
     if (smart.letGo.length) bits.push("Selling brings in about " + money(smart.replace.sell) + ". Buying again costs about " + money(smart.replace.buy) + ".");
     if (bits.length) v.appendChild(el("p", { class: "route", text: bits.join(" ") }));
+
+    var link = haulLink(result);
+    if (link) {
+      v.appendChild(el("p", { class: "handoff" }, [
+        "Moving it yourself? ",
+        el("a", { href: link.href, text: "Price the haul for a " + link.label + ", " + link.miles.toLocaleString("en-US") + " miles, in Storage Haul" }),
+        ". Send the total back here as your moving quote."
+      ]));
+    }
   }
 
   function renderPlans(result) {
@@ -479,6 +533,7 @@
   buildUnitGrid();
   buildPresets();
   try { restore(JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* keep the example */ }
+  applyHandoff();
   fillForm();
   wire();
   renderItems();
