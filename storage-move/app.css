@@ -648,3 +648,26 @@ input:focus {
 .verdict .handoff a { color: var(--gold); font-weight: 600; text-underline-offset: 3px; }
 .verdict .handoff a:hover { color: #fff; }
 .verdict .handoff a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
+
+/* Shareable links */
+.share-btn { margin-top: 0; }
+.share-url {
+  width: 100%;
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+.form-actions .linkish { margin-top: 10px; }
+.share-banner {
+  max-width: 1120px;
+  box-sizing: border-box;
+  margin: 0 auto 18px;
+  background: #fff8e6;
+  border: 1px solid #ecd9a1;
+  border-left: 3px solid var(--gold);
+  border-radius: 6px;
+  padding: 12px 16px;
+  color: var(--navy);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.share-banner .linkish { font-size: 0.9rem; }

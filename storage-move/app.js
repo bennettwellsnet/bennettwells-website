@@ -610,22 +610,37 @@
     try { localStorage.setItem(KEY, JSON.stringify(snapshot())); } catch (error) { /* private mode */ }
   }
 
+  function knownId(list, id, fallback) {
+    return list.some(function (item) { return item.id === id; }) ? id : fallback;
+  }
+
+  // Saved plans can come from a shared link, so only take a place with real coordinates.
+  function cleanPlace(place) {
+    if (!place || typeof place !== "object") return null;
+    var lat = Number(place.lat);
+    var lon = Number(place.lon);
+    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return null;
+    return { label: String(place.label || "").slice(0, 120), lat: String(lat), lon: String(lon), country: place.country === "us" ? "us" : "" };
+  }
+
   function restore(saved) {
-    if (!saved || saved.version !== 1 || !saved.fields) return;
-    unitId = saved.unitId || unitId;
-    vehicleId = saved.vehicleId || vehicleId;
-    truckId = saved.truckId || truckId;
-    airfareMode = saved.airfareMode || "auto";
-    shippingMode = saved.shippingMode || "auto";
+    if (!saved || saved.version !== 1 || !saved.fields || typeof saved.fields !== "object") return;
+    unitId = knownId(H.UNITS, saved.unitId, unitId);
+    vehicleId = knownId(H.VEHICLES, saved.vehicleId, vehicleId);
+    truckId = knownId(H.TRUCKS, saved.truckId, truckId);
+    airfareMode = saved.airfareMode === "manual" ? "manual" : "auto";
+    shippingMode = saved.shippingMode === "manual" ? "manual" : "auto";
     vehicleLoadsCustom = !!saved.vehicleLoadsCustom;
     truckLoadsCustom = !!saved.truckLoadsCustom;
-    homePlace = saved.homePlace || null;
-    storagePlace = saved.storagePlace || null;
+    homePlace = cleanPlace(saved.homePlace);
+    storagePlace = cleanPlace(saved.storagePlace);
+    var allowed = snapshot().fields;
     Object.keys(saved.fields).forEach(function (id) {
+      if (!Object.prototype.hasOwnProperty.call(allowed, id)) return;
       var node = $(id);
       if (!node) return;
       if (node.type === "checkbox") node.checked = !!saved.fields[id];
-      else node.value = saved.fields[id];
+      else node.value = String(saved.fields[id] == null ? "" : saved.fields[id]).slice(0, 200);
     });
   }
 
@@ -835,6 +850,94 @@
     }
   }
 
+  // ----- shareable links -----
+  // The plan rides in the part of the link after "#", which browsers never send
+  // to the server. It is base64url-encoded JSON, read back through restore().
+  var SHARE_PREFIX = "#plan=";
+
+  function encodePlan(obj) {
+    var bytes = new TextEncoder().encode(JSON.stringify(obj));
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function decodePlan(text) {
+    if (!text || text.length > 30000) return null;
+    try {
+      var b64 = text.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var obj = JSON.parse(new TextDecoder().decode(bytes));
+      return obj && typeof obj === "object" ? obj : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function readSharedPlan() {
+    var hash = window.location.hash;
+    if (hash.indexOf(SHARE_PREFIX) !== 0) return null;
+    var plan = decodePlan(hash.slice(SHARE_PREFIX.length));
+    try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
+    return plan;
+  }
+
+  function shareUrl() {
+    return window.location.origin + window.location.pathname + SHARE_PREFIX + encodePlan(sharePayload());
+  }
+
+  function copyShareLink() {
+    var url = shareUrl();
+    var status = $("share-status");
+    var box = $("share-url");
+    function fallback() {
+      box.hidden = false;
+      box.value = url;
+      box.focus();
+      box.select();
+      status.textContent = "Copy this link to share the plan.";
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(url).then(function () {
+        box.hidden = true;
+        status.textContent = "Link copied. Anyone who opens it sees this plan.";
+      }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  // Pasting a shared link into a tab that already shows this page changes only
+  // the hash, which does not reload. Reload so the plan is read at start.
+  window.addEventListener("hashchange", function () {
+    if (window.location.hash.indexOf(SHARE_PREFIX) === 0) window.location.reload();
+  });
+
+  // After opening a shared plan, offer the way back to the one saved here before.
+  function showSharedBanner(previous) {
+    var banner = $("share-banner");
+    banner.textContent = "";
+    banner.appendChild(document.createTextNode(previous
+      ? "You opened a shared plan. It replaces the plan saved in this browser. "
+      : "You opened a shared plan. It is now saved in this browser. "));
+    if (previous) {
+      var undo = el("button", { type: "button", class: "linkish", text: "Go back to my plan" });
+      undo.addEventListener("click", function () {
+        try { localStorage.setItem(KEY, previous); } catch (e) { /* ignore */ }
+        window.location.replace(window.location.pathname);
+      });
+      banner.appendChild(undo);
+    }
+    banner.hidden = false;
+  }
+
+  function sharePayload() {
+    return snapshot();
+  }
+
   // Keep or Replace links here with ?unit=<id>&miles=<one-way miles>.
   function applyHandoff() {
     var params;
@@ -967,6 +1070,7 @@
   $("quote-uhaul-rt").addEventListener("click", function (event) { openUhaul(false, event); });
   $("quote-uhaul-ow").addEventListener("click", function (event) { openUhaul(true, event); });
   $("reset").addEventListener("click", resetExample);
+  $("share").addEventListener("click", copyShareLink);
 
   watchPlace("home", "home-list", function (place) { homePlace = place; });
   watchPlace("storage", "storage-list", function (place) { storagePlace = place; });
@@ -979,6 +1083,13 @@
   });
 
   try { restore(JSON.parse(localStorage.getItem(KEY))); } catch (error) { /* keep the example */ }
+  var shared = readSharedPlan();
+  if (shared && shared.version === 1 && shared.fields) {
+    var previous = null;
+    try { previous = localStorage.getItem(KEY); } catch (error) { /* private mode */ }
+    restore(shared);
+    showSharedBanner(previous);
+  }
   applyHandoff();
   render();
 })();
