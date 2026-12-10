@@ -849,3 +849,15 @@ input:focus {
   .unit-grid { grid-template-columns: 1fr; }
   .range-row { grid-template-columns: 1fr 76px; }
 }
+
+/* Link between Storage Haul and Keep or Replace */
+.verdict .handoff {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.88rem;
+}
+.verdict .handoff a { color: var(--gold); font-weight: 600; text-underline-offset: 3px; }
+.verdict .handoff a:hover { color: #fff; }
+.verdict .handoff a:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 2px; }
+.handoff-note { color: var(--navy); font-weight: 600; }

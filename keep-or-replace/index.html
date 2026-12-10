@@ -116,7 +116,8 @@
 <p class="hint" id="freight-out"></p>
 <label for="moveQuote">Moving quote for the whole list <span>optional, replaces the freight rate</span></label>
 <div class="money"><span aria-hidden="true">$</span><input id="moveQuote" type="number" inputmode="decimal" min="0" step="1"></div>
-<p class="hint">Have a PODS, U-Pack, or mover quote for everything? Type it here and it is split by volume. To price a drive yourself, try <a href="/storage-move/">Storage Haul</a>.</p>
+<p class="hint handoff-note" id="haul-note" role="status" hidden></p>
+<p class="hint">Have a PODS, U-Pack, or mover quote for everything? Type it here and it is split by volume. To price a drive yourself, try <a id="haul-link" href="/storage-move/">Storage Haul</a>. It opens with your unit size and miles, and can send its total back here.</p>
 <div class="pair">
 <div>
 <label for="carCuft">Rides in your car <span>cu ft</span></label>
@@ -198,7 +199,7 @@
 <div class="method-body">
 <p>Three plans. Keep everything stores and moves every item on the list. Bare minimum keeps only what you marked never sell, sells the rest now, and buys it again at the new place. Best mix keeps an item only when storing and moving it costs less than replacing it.</p>
 <p>The unit is the smallest size that holds what you keep. Usable space is about three quarters of an 8&nbsp;ft tall unit. If the list outgrows a 10×30, it rents more than one. Rent goes up by the yearly increase after each full year. Insurance is monthly. The admin fee and the cost to load the unit happen once, and only if you rent a unit.</p>
-<p>The move is a freight rate per cubic foot: a base plus an amount per 1,000 miles. Your own trip to meet the load is added once. If you type a quote for the whole list, it replaces the rate and is split by volume. Whatever fits in your car rides free. If everything you keep fits, there is no unit and no freight.</p>
+<p>The move is a freight rate per cubic foot: a base plus an amount per 1,000 miles. Your own trip to meet the load is added once. If you type a quote for the whole list, it replaces the rate and is split by volume. A total sent from Storage Haul fills in that quote. It already covers your travel, so Your trip is set to $0. Whatever fits in your car rides free. If everything you keep fits, there is no unit and no freight.</p>
 <p>Replacing an item costs its new price, times the buy-again percentage, raised by the yearly price increase for the time you wait. What you pocket from selling it now comes off that.</p>
 <p>Units come in steps, so rent is not split evenly. Keep it in the item list is what that one item adds to the best mix: its freight, and more rent only if it is what pushes you into a bigger unit. Selling one bookcase rarely saves rent. Selling enough to drop from a 10×10 to a 5×10 does. Best mix tries every single swap from three starting points until no swap saves money, so it always costs the same as or less than the other two plans.</p>
 <p>The note under each answer comes from running the best mix at every month from 0 to 72. It shows the month where that item would switch from keep to sell.</p>
