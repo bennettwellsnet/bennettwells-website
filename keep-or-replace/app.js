@@ -4,7 +4,7 @@
   var K = window.KeepOrReplace;
   var KEY = "keep-or-replace-v1";
   var SETTINGS = ["rentRaise", "insurance", "adminFee", "moveIn", "miles", "tripCost",
-    "freightBase", "freightPerK", "moveQuote", "carCuft", "sellKeep", "buyPct", "priceGrowth"];
+    "freightBase", "freightPerK", "moveQuote", "carCuft", "sellKeep", "buyPct", "priceGrowth", "resaleSpread"];
 
   var PLAN_TEXT = {
     all: { title: "Keep everything", text: "Store every item, then move it all." },
@@ -13,8 +13,10 @@
   };
   var COLORS = { all: "#94a3b8", smart: "#0f2044", minimal: "#c9a84c" };
 
-  var state = fresh();
+  // nextId has to be set before fresh() runs, or the example items get NaN ids
+  // and their answers all land in the first row.
   var nextId = 1;
+  var state = fresh();
   var haulNote = "";
   var renderTimer = 0;
 
@@ -359,7 +361,18 @@
     }
   }
 
-  function updateItemOutputs(result, firstSold) {
+  function spreadText(check) {
+    return Math.round(check.spread * 100) + "%";
+  }
+
+  function closeText(p, check) {
+    var pct = spreadText(check);
+    if (p.kept && !p.highKept) return "Close call: sell if it fetches " + pct + " more";
+    if (!p.kept && p.lowKept) return "Close call: keep if it fetches " + pct + " less";
+    return "Close call: depends on the resale price";
+  }
+
+  function updateItemOutputs(result, firstSold, check) {
     result.perItem.forEach(function (p, i) {
       var row = document.querySelector('.item-row[data-id="' + p.item.id + '"]');
       if (!row) return;
@@ -380,7 +393,10 @@
       }
       answer.appendChild(tag);
       answer.appendChild(el("small", { text: sub }));
+      var close = check && check.perItem[i].closeCall;
+      if (close) answer.appendChild(el("small", { class: "close", text: closeText(check.perItem[i], check) }));
       row.classList.toggle("is-sell", !p.kept && !p.item.mustKeep);
+      row.classList.toggle("is-close", !!close);
     });
   }
 
@@ -414,10 +430,12 @@
     var sc = K.scan(items, s, u, Math.max(72, maxM), step);
     var data = sc.curve.filter(function (d) { return d.months <= maxM; });
 
-    renderVerdict(result);
+    var check = K.resaleCheck(items, s, u, result);
+
+    renderVerdict(result, check);
     renderPlans(result);
     renderChart(data, maxM, result);
-    updateItemOutputs(result, sc.firstSold);
+    updateItemOutputs(result, sc.firstSold, check);
     renderTotals(result, u);
     var link = haulLink(result);
     var formLink = $("haul-link");
@@ -452,7 +470,7 @@
     $("unit-pick").textContent = parts.join(" · ") + ".";
   }
 
-  function renderVerdict(result) {
+  function renderVerdict(result, check) {
     var v = $("verdict");
     v.textContent = "";
     if (!state.items.length) {
@@ -484,6 +502,23 @@
       parts.push("Sell: " + smart.letGo.map(function (it) { return it.name; }).join(" · ") + ".");
     }
     v.appendChild(el("p", { text: parts.join(" ") }));
+
+    if (check && optional > 0) {
+      var pct = spreadText(check);
+      var lines = [];
+      if (check.closeCalls.length) {
+        lines.push((check.closeCalls.length === 1 ? "Close call: " : "Close calls: ") +
+          check.closeCalls.map(function (it) { return it.name; }).join(" · ") + ". " +
+          (check.closeCalls.length === 1 ? "Its answer changes" : "Their answers change") +
+          " if resale prices are " + pct + " lower or higher, so check " +
+          (check.closeCalls.length === 1 ? "that price" : "those prices") + " first.");
+      } else {
+        lines.push("No answer changes if resale prices are " + pct + " lower or higher.");
+      }
+      var lo = Math.round(check.range.min), hi = Math.round(check.range.max);
+      if (hi - lo >= 1) lines.push("Across that range the best mix costs " + money(lo) + " to " + money(hi) + ".");
+      v.appendChild(el("p", { class: "close-calls", text: lines.join(" ") }));
+    }
 
     var k = smart.keep;
     var bits = [];

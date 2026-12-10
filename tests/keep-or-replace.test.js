@@ -178,3 +178,57 @@ test("scan: one curve point per step, and never-sell items are never sold", () =
     if (it.mustKeep) assert.equal(sc.firstSold[i], Infinity, it.name);
   });
 });
+
+// With no storage months and $2 per cu ft of freight, each item stands alone:
+// keep it if 2 × cu ft is less than its new price minus its resale.
+function closeCallList() {
+  return [
+    item("Armchair", 100, 500, 250),     // keep $200 vs replace $250: keep. At +40% resale, $150: sell.
+    item("Watch", 1, 1000, 0),          // keep $2 vs replace $1,000: keep at any resale.
+    item("Old shelf", 100, 10, 0),      // keep $200 vs replace $10: sell at any resale.
+    item("Photos", 100, 0, 0, true)     // never sell.
+  ];
+}
+
+const closeSettings = { months: 0, miles: 0, freightBase: 2, freightPerK: 0, tripCost: 0, carCuft: 0, sellKeep: 100, buyPct: 100, priceGrowth: 0 };
+
+test("resaleCheck: an item whose answer flips with resale is a close call", () => {
+  const items = closeCallList();
+  const check = K.resaleCheck(items, Object.assign({ resaleSpread: 40 }, closeSettings));
+  assert.equal(check.spread, 0.4);
+  assert.deepEqual(check.closeCalls.map((it) => it.name), ["Armchair"]);
+  const chair = check.perItem[0];
+  assert.equal(chair.lowKept, true);
+  assert.equal(chair.kept, true);
+  assert.equal(chair.highKept, false);
+  assert.equal(check.perItem[3].closeCall, false, "never-sell items are never close calls");
+});
+
+test("resaleCheck: the cost range runs from high resale to low resale", () => {
+  const check = K.resaleCheck(closeCallList(), Object.assign({ resaleSpread: 40 }, closeSettings));
+  // Low resale: keep the chair ($200) + watch ($2) + photos ($200), sell the shelf ($10).
+  assert.equal(check.range.max, 412);
+  // High resale: the chair sells for a net $150 instead.
+  assert.equal(check.range.min, 362);
+});
+
+test("resaleCheck: a small spread finds no close calls, and 0 turns it off", () => {
+  const items = closeCallList();
+  const small = K.resaleCheck(items, Object.assign({ resaleSpread: 10 }, closeSettings));
+  assert.equal(small.closeCalls.length, 0, "the chair needs about 20% more resale to flip");
+  assert.equal(K.resaleCheck(items, Object.assign({ resaleSpread: 0 }, closeSettings)), null);
+});
+
+test("resaleCheck: the spread is capped at 90% and defaults to 40%", () => {
+  assert.equal(K.resaleCheck(closeCallList(), Object.assign({ resaleSpread: 500 }, closeSettings)).spread, 0.9);
+  assert.equal(K.resaleCheck(closeCallList(), closeSettings).spread, 0.4);
+  assert.equal(K.DEFAULTS.resaleSpread, 40);
+});
+
+test("resaleCheck: reuses the base result it is given", () => {
+  const items = closeCallList();
+  const s = Object.assign({ resaleSpread: 40 }, closeSettings);
+  const base = K.compare(items, s);
+  const check = K.resaleCheck(items, s, undefined, base);
+  assert.deepEqual(check.perItem.map((p) => p.kept), base.perItem.map((p) => p.kept));
+});
