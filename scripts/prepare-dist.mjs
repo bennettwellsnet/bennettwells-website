@@ -14,6 +14,7 @@ const exclude = new Set([
   'node_modules',
   '.claude',
   'scripts',
+  'tests',
   'functions',
   'package.json',
   'package-lock.json',

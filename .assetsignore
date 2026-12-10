@@ -28,6 +28,10 @@ dist
 *.log
 
 # Repo tooling, not site content
+.github
+.github/**
+tests
+tests/**
 wrangler.jsonc
 functions
 functions/**
