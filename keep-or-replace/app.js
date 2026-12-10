@@ -104,6 +104,99 @@
     if (Array.isArray(saved.items)) state.items = saved.items.slice(0, 200).map(withId);
   }
 
+  // ----- shareable links -----
+  // The plan rides in the part of the link after "#", which browsers never send
+  // to the server. It is base64url-encoded JSON, read back through restore().
+  var SHARE_PREFIX = "#plan=";
+
+  function encodePlan(obj) {
+    var bytes = new TextEncoder().encode(JSON.stringify(obj));
+    var bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+
+  function decodePlan(text) {
+    if (!text || text.length > 30000) return null;
+    try {
+      var b64 = text.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      var bin = atob(b64);
+      var bytes = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      var obj = JSON.parse(new TextDecoder().decode(bytes));
+      return obj && typeof obj === "object" ? obj : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function readSharedPlan() {
+    var hash = window.location.hash;
+    if (hash.indexOf(SHARE_PREFIX) !== 0) return null;
+    var plan = decodePlan(hash.slice(SHARE_PREFIX.length));
+    try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) { /* ignore */ }
+    return plan;
+  }
+
+  function shareUrl() {
+    return window.location.origin + window.location.pathname + SHARE_PREFIX + encodePlan(sharePayload());
+  }
+
+  function copyShareLink() {
+    var url = shareUrl();
+    var status = $("share-status");
+    var box = $("share-url");
+    function fallback() {
+      box.hidden = false;
+      box.value = url;
+      box.focus();
+      box.select();
+      status.textContent = "Copy this link to share the plan.";
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(url).then(function () {
+        box.hidden = true;
+        status.textContent = "Link copied. Anyone who opens it sees this plan.";
+      }, fallback);
+    } else {
+      fallback();
+    }
+  }
+
+  // Pasting a shared link into a tab that already shows this page changes only
+  // the hash, which does not reload. Reload so the plan is read at start.
+  window.addEventListener("hashchange", function () {
+    if (window.location.hash.indexOf(SHARE_PREFIX) === 0) window.location.reload();
+  });
+
+  // After opening a shared plan, offer the way back to the one saved here before.
+  function showSharedBanner(previous) {
+    var banner = $("share-banner");
+    banner.textContent = "";
+    banner.appendChild(document.createTextNode(previous
+      ? "You opened a shared plan. It replaces the plan saved in this browser. "
+      : "You opened a shared plan. It is now saved in this browser. "));
+    if (previous) {
+      var undo = el("button", { type: "button", class: "linkish", text: "Go back to my plan" });
+      undo.addEventListener("click", function () {
+        try { localStorage.setItem(KEY, previous); } catch (e) { /* ignore */ }
+        window.location.replace(window.location.pathname);
+      });
+      banner.appendChild(undo);
+    }
+    banner.hidden = false;
+  }
+
+  function sharePayload() {
+    var out = { v: 1, months: state.months, skipUnit: state.skipUnit, rents: state.rents };
+    SETTINGS.forEach(function (k) { out[k] = state[k]; });
+    out.items = state.items.map(function (it) {
+      return { name: it.name, cuft: it.cuft, replace: it.replace, resale: it.resale, mustKeep: it.mustKeep };
+    });
+    return out;
+  }
+
   // ----- handoff from Storage Haul -----
   // Storage Haul links here with ?haul=<total>&miles=<one-way miles>&plan=<name>.
   // Its total already covers your own travel, so Your trip drops to $0.
@@ -198,6 +291,8 @@
       var row = document.querySelector('[data-id="' + item.id + '"] input');
       if (row) row.focus();
     });
+
+    $("share").addEventListener("click", copyShareLink);
 
     $("reset").addEventListener("click", function () {
       state = fresh();
@@ -533,6 +628,14 @@
   buildUnitGrid();
   buildPresets();
   try { restore(JSON.parse(localStorage.getItem(KEY))); } catch (e) { /* keep the example */ }
+  var shared = readSharedPlan();
+  if (shared && shared.v === 1) {
+    var previous = null;
+    try { previous = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
+    state = fresh();
+    restore(shared);
+    showSharedBanner(previous);
+  }
   applyHandoff();
   fillForm();
   wire();

@@ -46,6 +46,7 @@
 </header>
 
 <main class="haul">
+<p class="share-banner" id="share-banner" role="status" hidden></p>
 <div class="layout">
 <form id="planner" class="panel">
 <h2>The trip</h2>
@@ -243,6 +244,10 @@
 </details>
 
 <div class="form-actions">
+<button type="button" class="lookup share-btn" id="share">Copy a link to this plan</button>
+<p class="hint" id="share-status" role="status"></p>
+<input id="share-url" class="share-url" type="text" readonly aria-label="Link to this plan" hidden>
+<p class="hint">The link holds your cities, dates, and every number on this page, so share it only with people you trust with them. Nothing is stored on a server.</p>
 <button type="button" class="linkish" id="reset">Reset the example</button>
 </div>
 </form>

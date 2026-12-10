@@ -46,6 +46,7 @@
 </header>
 
 <main class="kr">
+<p class="share-banner" id="share-banner" role="status" hidden></p>
 <div class="layout">
 <form id="planner" class="panel" autocomplete="off">
 <h2>The gap</h2>
@@ -148,6 +149,10 @@
 </fieldset>
 
 <div class="form-actions">
+<button type="button" class="lookup share-btn" id="share">Copy a link to this plan</button>
+<p class="hint" id="share-status" role="status"></p>
+<input id="share-url" class="share-url" type="text" readonly aria-label="Link to this plan" hidden>
+<p class="hint">The link holds your list of things and every number on this page, so share it only with people you trust with them. Nothing is stored on a server.</p>
 <button type="button" class="linkish" id="reset">Reset the example</button>
 </div>
 </form>
@@ -203,7 +208,7 @@
 <p>Replacing an item costs its new price, times the buy-again percentage, raised by the yearly price increase for the time you wait. What you pocket from selling it now comes off that.</p>
 <p>Units come in steps, so rent is not split evenly. Keep it in the item list is what that one item adds to the best mix: its freight, and more rent only if it is what pushes you into a bigger unit. Selling one bookcase rarely saves rent. Selling enough to drop from a 10×10 to a 5×10 does. Best mix tries every single swap from three starting points until no swap saves money, so it always costs the same as or less than the other two plans.</p>
 <p>The note under each answer comes from running the best mix at every month from 0 to 72. It shows the month where that item would switch from keep to sell.</p>
-<p>Your time, the hassle of selling, wear in storage, and what something means to you stay out of the math. Mark those things never sell. Your list is saved in this browser only.</p>
+<p>Your time, the hassle of selling, wear in storage, and what something means to you stay out of the math. Mark those things never sell. Your list is saved in this browser only, unless you copy a link to the plan. The link carries the list itself; nothing goes to a server.</p>
 <p>This is a planning estimate. It is not a quote from a storage company, a mover, or a store.</p>
 </div>
 </details>
