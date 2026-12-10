@@ -22,8 +22,8 @@
     // Cloudflare Access team domain and the Application Audience (AUD) tag
     // of the "Photo lookup" Access app. Not secrets. Empty means the photo
     // lookup refuses every request.
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "ACCESS_TEAM_DOMAIN": "floral-salad-114d.cloudflareaccess.com",
+    "ACCESS_AUD": "36b73faa5f39cdb3d5f87598b6e11b5f7a73c90b0b46b6055a456a4cdb817d10"
   },
   "routes": [
     { "pattern": "bennettwells.net", "custom_domain": true }
