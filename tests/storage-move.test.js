@@ -215,3 +215,19 @@ test("time value: out of range is clamped", () => {
   assert.equal(H.calculate(inputs({ dayValue: 99999 })).dayValue, 5000);
   assert.equal(H.calculate(inputs({ dayValue: "x" })).dayValue, 0);
 });
+
+test("loadsFor and suggestShipping scale to the cubic feet Keep or Replace sends", () => {
+  assert.equal(H.loadsFor("10x10", "suv"), 4, "a full 10x10");
+  assert.equal(H.loadsFor("10x10", "suv", 396), 3, "396 of 600 cu ft");
+  assert.equal(H.loadsFor("10x10", "t15", 396), 1);
+  assert.equal(H.loadsFor("10x10", "suv", 0), 4, "no cubic feet means a full unit");
+  assert.equal(H.loadsFor("10x10", "car", 10), 1, "never fewer than one load");
+  assert.equal(H.suggestShipping("10x10", 1000, 250).containers, 1);
+  assert.equal(H.suggestShipping("10x10", 1000, 396).containers, 2);
+  assert.deepEqual(H.suggestShipping("10x10", 1000, 0), H.suggestShipping("10x10", 1000));
+});
+
+test("fullCuft matches the unit capacity Keep or Replace uses", () => {
+  const K = require("../keep-or-replace/calc.js");
+  K.UNITS.forEach((u) => assert.equal(H.fullCuft(u.id), u.capacity, u.id));
+});

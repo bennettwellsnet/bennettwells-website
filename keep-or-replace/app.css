@@ -935,3 +935,7 @@ input:focus {
 .photo-item.conf-low .photo-note { color: #9b2c2c; }
 .photo-actions { display: flex; gap: 14px; align-items: center; margin-top: 12px; }
 .photo-actions .lookup { width: auto; margin-top: 0; }
+
+/* Elements switched off with the hidden attribute stay off, even when a class
+   such as .pair gives them a display of their own. */
+[hidden] { display: none !important; }
