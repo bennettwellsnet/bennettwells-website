@@ -15,6 +15,9 @@
   var searchTimer = 0;
   var searchSeq = 0;
   var fromKeep = false;
+  // Cubic feet of a Keep or Replace list, when it sent one. Loads and
+  // containers are then scaled to it instead of a full unit.
+  var listCuft = 0;
 
   var GROUPS = [
     {
@@ -146,7 +149,7 @@
   }
 
   function fillShipping() {
-    var ship = H.suggestShipping(unitId, fieldNumber("miles", 0));
+    var ship = H.suggestShipping(unitId, fieldNumber("miles", 0), listCuft);
     $("shipping").value = String(ship.amount);
     shippingMode = "auto";
   }
@@ -170,8 +173,8 @@
   }
 
   function applySuggestedLoads() {
-    if (!vehicleLoadsCustom) $("vehicleLoads").value = String(H.loadsFor(unitId, vehicleId));
-    if (!truckLoadsCustom) $("truckLoads").value = String(H.loadsFor(unitId, truckId));
+    if (!vehicleLoadsCustom) $("vehicleLoads").value = String(H.loadsFor(unitId, vehicleId, listCuft));
+    if (!truckLoadsCustom) $("truckLoads").value = String(H.loadsFor(unitId, truckId, listCuft));
   }
 
   function paintPressed(container, id) {
@@ -232,14 +235,14 @@
     paintPressed($("vehicle-choices"), vehicleId);
     paintPressed($("truck-choices"), truckId);
 
-    var vehicleSuggested = H.loadsFor(unitId, vehicleId);
-    var truckSuggested = H.loadsFor(unitId, truckId);
+    var vehicleSuggested = H.loadsFor(unitId, vehicleId, listCuft);
+    var truckSuggested = H.loadsFor(unitId, truckId, listCuft);
     $("vehicle-suggest").hidden = Math.round(fieldNumber("vehicleLoads", 1)) === vehicleSuggested;
     $("truck-suggest").hidden = Math.round(fieldNumber("truckLoads", 1)) === truckSuggested;
     $("vehicle-suggest").textContent = "Use " + vehicleSuggested;
     $("truck-suggest").textContent = "Use " + truckSuggested;
 
-    var ship = H.suggestShipping(unitId, fieldNumber("miles", 0));
+    var ship = H.suggestShipping(unitId, fieldNumber("miles", 0), listCuft);
     var unit = H.UNITS.filter(function (item) { return item.id === unitId; })[0];
     var vehicle = H.vehicleById(vehicleId);
     var truck = H.truckById(truckId);
@@ -249,7 +252,9 @@
     $("fare-note").textContent = airfareMode === "auto"
       ? "Distance stand-in, not a live fare. "
       : "Using your fares. ";
-    $("load-hint").textContent = "A full " + unit.label + " is guessed at " +
+    $("load-hint").textContent = (listCuft > 0
+      ? "Your Keep or Replace list, " + Math.round(listCuft).toLocaleString("en-US") + " cu ft, is guessed at "
+      : "A full " + unit.label + " is guessed at ") +
       qty(vehicleSuggested, "load") + " in " + article(vehicle.name) + " " + vehicle.name +
       " and " + qty(truckSuggested, "load") + " in " + article(truck.name) + " " + truck.name + ".";
     $("rates-summary").textContent = "Edit rental rates · " + vehicle.name + " $" + $("vDaily").value + "/day · " +
@@ -398,18 +403,22 @@
 
   function fillQuoteLinks() {
     var start = departDate();
+    // Without both places, the searches would open with blank cities. Send
+    // them to the plain search pages and say how to fill them in.
+    var placesSet = !!($("home").value.trim() && $("storage").value.trim());
     var flightEnd = flightReturn(start);
     var driveEnd = addDays(start, legDays());
     var roundEnd = addDays(start, Math.max(legDays() * 2, 1));
-    $("quote-dates").textContent = "Round-trip flights " + dateRange(start, flightEnd) +
+    $("quote-dates").textContent = (placesSet ? "" : "Look up both places above to open these searches with your cities. ") +
+      "Round-trip flights " + dateRange(start, flightEnd) +
       ". One-way flights leave " + shortDate(start) +
       ". Round-trip car " + dateRange(start, roundEnd) +
       ". One-way car " + dateRange(start, driveEnd) +
       ". Truck pickup " + shortDate(start) + ".";
-    $("quote-flight-rt").href = flightSearchUrl(false);
-    $("quote-flight-ow").href = flightSearchUrl(true);
-    $("quote-car-rt").href = carSearchUrl(false);
-    $("quote-car-ow").href = carSearchUrl(true);
+    $("quote-flight-rt").href = placesSet ? flightSearchUrl(false) : "https://www.google.com/travel/flights?hl=en&gl=us&curr=USD";
+    $("quote-flight-ow").href = placesSet ? flightSearchUrl(true) : "https://www.google.com/travel/flights?hl=en&gl=us&curr=USD";
+    $("quote-car-rt").href = placesSet ? carSearchUrl(false) : "https://www.kayak.com/cars";
+    $("quote-car-ow").href = placesSet ? carSearchUrl(true) : "https://www.kayak.com/cars";
   }
 
   function openUhaul(oneWay, event) {
@@ -503,7 +512,7 @@
     }
     root.appendChild(el("p", { class: "route", text: routeLine() }));
     root.appendChild(el("p", { class: "handoff" }, [
-      fromKeep ? "Unit size and miles came from Keep or Replace. " : "Not sure it is all worth hauling? ",
+      fromKeep ? (listCuft > 0 ? "Unit size, cubic feet, and miles came from Keep or Replace. " : "Unit size and miles came from Keep or Replace. ") : "Not sure it is all worth hauling? ",
       el("a", { href: keepLink(best), text: (fromKeep ? "Send " : "Use ") + money(best.cash) + (view.dayValue > 0 ? " in cash" : "") + " as the moving quote in Keep or Replace" }),
       fromKeep ? " to see what is worth keeping." : " and see which things to sell instead."
     ]));
@@ -582,6 +591,7 @@
       shippingMode: shippingMode,
       vehicleLoadsCustom: vehicleLoadsCustom,
       truckLoadsCustom: truckLoadsCustom,
+      listCuft: listCuft,
       homePlace: homePlace,
       storagePlace: storagePlace,
       fields: {
@@ -638,6 +648,11 @@
     return { label: String(place.label || "").slice(0, 120), lat: String(lat), lon: String(lon), country: place.country === "us" ? "us" : "" };
   }
 
+  function cleanCuft(value) {
+    var n = Number(value);
+    return isFinite(n) && n > 0 && n <= 20000 ? Math.round(n) : 0;
+  }
+
   function restore(saved) {
     if (!saved || saved.version !== 1 || !saved.fields || typeof saved.fields !== "object") return;
     unitId = knownId(H.UNITS, saved.unitId, unitId);
@@ -647,6 +662,7 @@
     shippingMode = saved.shippingMode === "manual" ? "manual" : "auto";
     vehicleLoadsCustom = !!saved.vehicleLoadsCustom;
     truckLoadsCustom = !!saved.truckLoadsCustom;
+    listCuft = cleanCuft(saved.listCuft);
     homePlace = cleanPlace(saved.homePlace);
     storagePlace = cleanPlace(saved.storagePlace);
     var allowed = snapshot().fields;
@@ -964,6 +980,7 @@
     if (!unitOk && !milesOk) return;
     if (unitOk) {
       unitId = unit;
+      listCuft = cleanCuft(params.get("cuft"));
       vehicleLoadsCustom = false;
       truckLoadsCustom = false;
       applySuggestedLoads();
@@ -994,6 +1011,7 @@
 
   function resetExample() {
     fromKeep = false;
+    listCuft = 0;
     try { localStorage.removeItem(KEY); } catch (error) { /* ignore */ }
     var fresh = H.defaultInputs();
     unitId = fresh.unitId;
@@ -1033,6 +1051,8 @@
 
   buildChoices($("unit-choices"), H.UNITS, unitId, function (id) {
     unitId = id;
+    // Picking a size by hand means a full unit of that size, not the list.
+    listCuft = 0;
     applySuggestedLoads();
     if (shippingMode === "auto") fillShipping();
     render();

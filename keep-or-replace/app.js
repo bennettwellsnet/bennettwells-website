@@ -4,7 +4,8 @@
   var K = window.KeepOrReplace;
   var KEY = "keep-or-replace-v1";
   var SETTINGS = ["rentRaise", "insurance", "adminFee", "moveIn", "miles", "tripCost",
-    "freightBase", "freightPerK", "moveQuote", "carCuft", "sellKeep", "buyPct", "priceGrowth", "resaleSpread"];
+    "freightBase", "freightPerK", "moveQuote", "carCuft", "sellKeep", "buyPct", "priceGrowth", "resaleSpread",
+    "disposeCuft", "currentRent"];
 
   var PLAN_TEXT = {
     all: { title: "Keep everything", text: "Store every item, then move it all." },
@@ -21,7 +22,7 @@
   var renderTimer = 0;
 
   function fresh() {
-    var s = { months: K.DEFAULTS.months, skipUnit: K.DEFAULTS.skipUnit, rents: {}, items: [] };
+    var s = { months: K.DEFAULTS.months, skipUnit: K.DEFAULTS.skipUnit, inUnit: K.DEFAULTS.inUnit, rents: {}, items: [] };
     SETTINGS.forEach(function (k) { s[k] = K.DEFAULTS[k]; });
     K.UNITS.forEach(function (u) { s.rents[u.id] = u.rent; });
     s.items = K.DEFAULT_ITEMS.map(function (it) { return withId(it); });
@@ -87,7 +88,7 @@
   }
 
   function settings() {
-    var s = { months: state.months, skipUnit: state.skipUnit };
+    var s = { months: state.months, skipUnit: state.skipUnit, inUnit: state.inUnit };
     SETTINGS.forEach(function (k) { s[k] = Number(state[k]) || 0; });
     return s;
   }
@@ -101,6 +102,7 @@
     if (!saved || typeof saved !== "object") return;
     if (isFinite(saved.months)) state.months = Math.max(0, Math.min(120, Number(saved.months)));
     if (typeof saved.skipUnit === "boolean") state.skipUnit = saved.skipUnit;
+    if (typeof saved.inUnit === "boolean") state.inUnit = saved.inUnit;
     SETTINGS.forEach(function (k) { if (isFinite(saved[k]) && saved[k] !== null && saved[k] !== "") state[k] = Number(saved[k]); });
     if (saved.rents) K.UNITS.forEach(function (u) { if (isFinite(saved.rents[u.id])) state.rents[u.id] = Number(saved.rents[u.id]); });
     if (Array.isArray(saved.items)) state.items = saved.items.slice(0, 200).map(withId);
@@ -191,7 +193,7 @@
   }
 
   function sharePayload() {
-    var out = { v: 1, months: state.months, skipUnit: state.skipUnit, rents: state.rents };
+    var out = { v: 1, months: state.months, skipUnit: state.skipUnit, inUnit: state.inUnit, rents: state.rents };
     SETTINGS.forEach(function (k) { out[k] = state[k]; });
     out.items = state.items.map(function (it) {
       return { name: it.name, cuft: it.cuft, replace: it.replace, resale: it.resale, mustKeep: it.mustKeep };
@@ -227,7 +229,7 @@
     var count = Math.max(1, Math.ceil(cu / unit.capacity));
     var miles = Math.max(0, Math.round(Number(state.miles) || 0));
     return {
-      href: "/storage-move/?unit=" + encodeURIComponent(unit.id) + "&miles=" + miles + "&from=keep-or-replace",
+      href: "/storage-move/?unit=" + encodeURIComponent(unit.id) + "&miles=" + miles + "&cuft=" + Math.round(cu) + "&from=keep-or-replace",
       label: unit.label + (count > 1 ? " ×" + count : ""),
       miles: miles
     };
@@ -239,7 +241,19 @@
     $("monthsNum").value = state.months;
     SETTINGS.forEach(function (k) { $(k).value = state[k]; });
     $("skipUnit").checked = state.skipUnit;
+    $("inUnit").checked = state.inUnit;
+    showUnitMode();
     K.UNITS.forEach(function (u) { $("rent-" + u.id).value = state.rents[u.id]; });
+  }
+
+  // Already in a unit: ask for the rent you pay now, and hide the sign-up
+  // costs and the rent-by-size table, which do not apply.
+  function showUnitMode() {
+    var on = !!state.inUnit;
+    $("current-unit").hidden = !on;
+    $("new-unit-costs").hidden = on;
+    $("unit-rates").hidden = on;
+    $("months-sub").textContent = on ? "until you clear the unit" : "until the new place";
   }
 
   function buildUnitGrid() {
@@ -282,6 +296,7 @@
       });
     });
     $("skipUnit").addEventListener("change", function () { state.skipUnit = $("skipUnit").checked; schedule(); });
+    $("inUnit").addEventListener("change", function () { state.inUnit = $("inUnit").checked; showUnitMode(); schedule(); });
 
     $("add").addEventListener("click", function () {
       var v = $("preset").value;
@@ -365,11 +380,12 @@
     return Math.round(check.spread * 100) + "%";
   }
 
+  // The check moves every resale price at once, so the note says so.
   function closeText(p, check) {
     var pct = spreadText(check);
-    if (p.kept && !p.highKept) return "Close call: sell if it fetches " + pct + " more";
-    if (!p.kept && p.lowKept) return "Close call: keep if it fetches " + pct + " less";
-    return "Close call: depends on the resale price";
+    if (p.kept && !p.highKept) return "Close call: sell if resale prices run " + pct + " higher";
+    if (!p.kept && p.lowKept) return "Close call: keep if resale prices run " + pct + " lower";
+    return "Close call: depends on resale prices";
   }
 
   function updateItemOutputs(result, firstSold, check) {
@@ -437,6 +453,7 @@
     renderChart(data, maxM, result);
     updateItemOutputs(result, sc.firstSold, check);
     renderTotals(result, u);
+    renderShared(result, u);
     var link = haulLink(result);
     var formLink = $("haul-link");
     if (formLink) formLink.href = link ? link.href : "/storage-move/";
@@ -451,12 +468,18 @@
     var keepAll = result.plans[0].keep;
     $("items-total").textContent = state.items.length + (state.items.length === 1 ? " item, " : " items, ") +
       Math.round(cu).toLocaleString("en-US") + " cu ft" + (unit ? " · fills a " + unit.label + (keepAll.unitCount > 1 ? " ×" + keepAll.unitCount : "") : "");
-    $("months-out").textContent = state.months === 0
-      ? "No storage: you move straight to the new place."
-      : monthsText(state.months) + " of rent before the move.";
+    if (state.inUnit) {
+      $("months-out").textContent = state.months === 0
+        ? "You clear the unit now, with no more rent."
+        : monthsText(state.months) + " of rent left before you clear the unit.";
+    } else {
+      $("months-out").textContent = state.months === 0
+        ? "No storage: you move straight to the new place."
+        : monthsText(state.months) + " of rent before the move.";
+    }
     var f = K.freightPerCuft(settings());
     $("freight-out").textContent = Number(state.moveQuote) > 0
-      ? "Using your quote, split by volume."
+      ? "Using your quote as one price for the whole move."
       : "About " + money(f * 100).replace("$", "$") + " per 100 cu ft for " + Number(state.miles || 0).toLocaleString("en-US") + " miles. Stand-in, not a mover's price.";
     var parts = [];
     result.plans.forEach(function (p) {
@@ -465,9 +488,41 @@
       if (k.cuft <= 0) parts.push(label + ": nothing stored");
       else if (k.noUnit) parts.push(label + ": fits in the car, no unit");
       else if (k.unit) parts.push(label + ": " + k.unit.label + (k.unitCount > 1 ? " ×" + k.unitCount : "") + " at " + money(k.unit.rent) + "/mo");
+      else if (state.inUnit) parts.push(label + ": unit cleared now");
       else parts.push(label + ": no rent at 0 months");
     });
     $("unit-pick").textContent = parts.join(" · ") + ".";
+  }
+
+  // What the Keep it column leaves out, and the next smaller unit if there is one.
+  function renderShared(result, u) {
+    var out = $("shared-out");
+    var k = result.smart.keep;
+    var shared = K.sharedKeep(result);
+    var lines = [];
+    if (state.items.length && shared >= 0.5) {
+      var what = [];
+      if (k.rent > 0) what.push("rent");
+      if (k.insurance > 0) what.push("insurance");
+      if (k.fees > 0) what.push("the admin fee");
+      if (k.moveIn > 0) what.push("loading the unit");
+      if (k.moveOut > 0 && Number(state.moveQuote) > 0) what.push("your moving quote");
+      if (k.trip > 0) what.push("your trip");
+      lines.push("Keep it leaves out " + money(shared) + " that everything you keep shares" +
+        (what.length ? ": " + listText(what) : "") + ". No single item changes it.");
+    }
+    var d = K.downsize(result, u);
+    if (d) {
+      lines.push("Let go of " + d.cuft.toLocaleString("en-US") + " cu ft and what you keep fits a " + d.unit.label +
+        ", which saves " + money(d.monthly) + " a month.");
+    }
+    out.textContent = lines.join(" ");
+    out.hidden = !lines.length;
+  }
+
+  function listText(words) {
+    if (words.length < 2) return words.join("");
+    return words.slice(0, -1).join(", ") + " and " + words[words.length - 1];
   }
 
   function renderVerdict(result, check) {
@@ -523,10 +578,14 @@
     var k = smart.keep;
     var bits = [];
     if (k.cuft > 0) {
-      if (k.noUnit) bits.push("What you keep fits in the car, so there is no unit to rent.");
+      if (k.noUnit) bits.push(state.inUnit
+        ? "What you keep fits in the car, so you can clear the unit now."
+        : "What you keep fits in the car, so there is no unit to rent.");
+      else if (k.unit && state.inUnit) bits.push("What you keep stays in your unit at " + money(k.unit.rent) + " a month.");
       else if (k.unit) bits.push("What you keep fills a " + k.unit.label + (k.unitCount > 1 ? " ×" + k.unitCount : "") + " at " + money(k.unit.rent * k.unitCount) + " a month.");
     }
     if (smart.letGo.length) bits.push("Selling brings in about " + money(smart.replace.sell) + ". Buying again costs about " + money(smart.replace.buy) + ".");
+    if (smart.replace.dispose > 0) bits.push("Hauling away what will not sell costs about " + money(smart.replace.dispose) + ".");
     if (bits.length) v.appendChild(el("p", { class: "route", text: bits.join(" ") }));
 
     var link = haulLink(result);
@@ -543,7 +602,12 @@
     var host = $("plans");
     host.textContent = "";
     var best = result.smart;
+    var optional = result.plans[0].kept.filter(function (it) { return !it.mustKeep; }).length;
+    // When the best mix keeps everything, or sells down to the minimum, its card
+    // would repeat that plan's card line for line. Show one card that says so.
+    var sameAs = best.letGo.length === 0 ? "all" : (best.letGo.length === optional && optional > 0 ? "minimal" : null);
     result.plans.forEach(function (p) {
+      if (sameAs && p.id === "smart") return;
       var info = PLAN_TEXT[p.id];
       var k = p.keep;
       var lines = [];
@@ -556,6 +620,7 @@
       if (p.letGo.length) {
         lines.push(["Buy " + p.letGo.length + (p.letGo.length === 1 ? " item" : " items") + " again", p.replace.buy]);
         lines.push(["Sell them now", -p.replace.sell]);
+        if (p.replace.dispose > 0) lines.push(["Haul away " + p.replace.disposeCount + (p.replace.disposeCount === 1 ? " item" : " items"), p.replace.dispose, "sells for $0"]);
       }
 
       var list = el("ul", { class: "break" }, lines.map(function (l) {
@@ -566,7 +631,7 @@
         ]);
       }));
 
-      var isBest = p.id === "smart" || p.total <= best.total + 0.5;
+      var isBest = p.id === "smart" || p.id === sameAs || p.total <= best.total + 0.5;
       var card = el("article", { class: "card-plan" + (isBest ? " is-best" : "") }, [
         el("div", { class: "card-top" }, [
           el("h4", null, [el("span", { class: "swatch", style: "background:" + COLORS[p.id] }), info.title]),
@@ -574,6 +639,7 @@
         ]),
         el("p", { class: "price", text: money(p.total) }),
         el("p", { class: "meta", text: info.text }),
+        p.id === sameAs ? el("p", { class: "meta same-as", text: "This is also the best mix." }) : null,
         list,
         !isBest ? el("p", { class: "delta", text: "+" + money(p.total - best.total) + " over the best mix" }) : null
       ]);

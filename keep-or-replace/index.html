@@ -54,7 +54,7 @@
 
 <fieldset>
 <legend>Time in storage</legend>
-<label for="months">Months in storage <span>until the new place</span></label>
+<label for="months">Months in storage <span id="months-sub">until the new place</span></label>
 <div class="range-row">
 <input id="months" name="months" type="range" min="0" max="48" step="1" value="12" aria-describedby="months-out">
 <input id="monthsNum" type="number" inputmode="numeric" min="0" max="120" step="1" value="12" aria-label="Months in storage">
@@ -64,6 +64,12 @@
 
 <fieldset>
 <legend>Storage unit</legend>
+<label class="check"><input id="inUnit" type="checkbox"> My things are already in a storage unit</label>
+<p class="hint">Tick this if you rent the unit now. Months then count what is left, there is no sign-up fee or loading, and you pay your own rent for as long as anything stays.</p>
+<div id="current-unit" hidden>
+<label for="currentRent">Your rent now <span>per month</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="currentRent" type="number" inputmode="decimal" min="0" step="1"></div>
+</div>
 <p class="hint" id="unit-pick"></p>
 <details class="rates" id="unit-rates">
 <summary>Edit monthly rent by unit size</summary>
@@ -80,7 +86,7 @@
 <div class="money"><span aria-hidden="true">$</span><input id="insurance" type="number" inputmode="decimal" min="0" step="1"></div>
 </div>
 </div>
-<div class="pair">
+<div class="pair" id="new-unit-costs">
 <div>
 <label for="adminFee">Admin fee and lock <span>once</span></label>
 <div class="money"><span aria-hidden="true">$</span><input id="adminFee" type="number" inputmode="decimal" min="0" step="1"></div>
@@ -118,7 +124,7 @@
 <label for="moveQuote">Moving quote for the whole list <span>optional, replaces the freight rate</span></label>
 <div class="money"><span aria-hidden="true">$</span><input id="moveQuote" type="number" inputmode="decimal" min="0" step="1"></div>
 <p class="hint handoff-note" id="haul-note" role="status" hidden></p>
-<p class="hint">Have a PODS, U-Pack, or mover quote for everything? Type it here and it is split by volume. To price a drive yourself, try <a id="haul-link" href="/storage-move/">Storage Haul</a>. It opens with your unit size and miles, and can send its total back here.</p>
+<p class="hint">Have a PODS, U-Pack, or mover quote for everything? Type it here. It counts as one price for the move, because a truck or container costs about the same with a few things fewer in it. To price a drive yourself, try <a id="haul-link" href="/storage-move/">Storage Haul</a>. It opens with your unit size, cubic feet, and miles, and can send its total back here.</p>
 <div class="pair">
 <div>
 <label for="carCuft">Rides in your car <span>cu ft</span></label>
@@ -135,20 +141,23 @@
 <legend>Selling and buying again</legend>
 <div class="pair">
 <div>
-<label for="sellKeep">You pocket <span>of the sale price</span></label>
+<label for="sellKeep">Share of the sale price <span>you keep</span></label>
 <div class="money"><span aria-hidden="true">%</span><input id="sellKeep" type="number" inputmode="decimal" min="0" max="100" step="5"></div>
 </div>
 <div>
-<label for="buyPct">Buy again at <span>of new price</span></label>
+<label for="buyPct">Buy again at <span>this share of new price</span></label>
 <div class="money"><span aria-hidden="true">%</span><input id="buyPct" type="number" inputmode="decimal" min="0" max="200" step="5"></div>
 </div>
 </div>
-<p class="hint">You pocket less than the asking price after haggling, listing fees, and the things that never sell. Buy again below 100% if you would shop used or on sale.</p>
+<p class="hint">You keep less than the asking price after haggling and listing fees. Buy again below 100% if you would shop used or on sale.</p>
 <label for="priceGrowth">Prices rise <span>per year</span></label>
 <div class="money"><span aria-hidden="true">%</span><input id="priceGrowth" type="number" inputmode="decimal" min="-20" max="30" step="0.5"></div>
-<label for="resaleSpread">Resale could be off by <span>checked lower and higher</span></label>
+<label for="resaleSpread">Test resale prices <span>this much lower and higher</span></label>
 <div class="money"><span aria-hidden="true">%</span><input id="resaleSpread" type="number" inputmode="numeric" min="0" max="90" step="10"></div>
 <p class="hint">Resale prices are the roughest guess on the page. The answer is rerun with every resale price this much lower and higher. Items whose answer changes are marked close calls. Set 0 to turn it off.</p>
+<label for="disposeCuft">Hauling away what will not sell <span>per cu ft</span></label>
+<div class="money"><span aria-hidden="true">$</span><input id="disposeCuft" type="number" inputmode="decimal" min="0" step="0.25"></div>
+<p class="hint">Set Sells for to $0 for things nobody will buy. Letting them go then costs this much to haul away. A junk hauler's full truck is roughly $1 to $2 per cu ft.</p>
 </fieldset>
 
 <div class="form-actions">
@@ -194,6 +203,7 @@
 </div>
 <div id="item-rows"></div>
 </div>
+<p class="hint shared-note" id="shared-out" role="status" hidden></p>
 <div class="add-row">
 <label for="preset" class="sr">Add an item</label>
 <select id="preset"></select>
@@ -206,7 +216,7 @@
 </div>
 <p class="hint">Add from photo sends one picture to Claude, which lists what it sees with a size, a new price, and a resale price. You check the list before anything is added. It is only for the site owner, behind a sign-in.</p>
 <div class="photo-review" id="photo-review" hidden></div>
-<p class="hint">Keep it is what this item adds to the bill: its freight, plus rent only when it pushes you into a bigger unit. Replace it is the price to buy it again, less what you get for selling it now. The note under each answer says how long storage can run before the answer flips. A close call is an item whose answer changes when resale prices are lower or higher.</p>
+<p class="hint">Keep it is what this item adds to the bill: its freight, plus rent only when it pushes you into a bigger unit. Rent and other costs that everything you keep shares are given just under the list. Replace it is the price to buy it again, less what you get for selling it now, plus hauling it away if it sells for $0. The note under each answer says how long storage can run before the answer flips. A close call is an item whose answer changes when resale prices are lower or higher.</p>
 </section>
 
 <details class="method">
@@ -214,9 +224,10 @@
 <div class="method-body">
 <p>Three plans. Keep everything stores and moves every item on the list. Bare minimum keeps only what you marked never sell, sells the rest now, and buys it again at the new place. Best mix keeps an item only when storing and moving it costs less than replacing it.</p>
 <p>The unit is the smallest size that holds what you keep. Usable space is about three quarters of an 8&nbsp;ft tall unit. If the list outgrows a 10×30, it rents more than one. Rent goes up by the yearly increase after each full year. Insurance is monthly. The admin fee and the cost to load the unit happen once, and only if you rent a unit.</p>
-<p>The move is a freight rate per cubic foot: a base plus an amount per 1,000 miles. Your own trip to meet the load is added once. If you type a quote for the whole list, it replaces the rate and is split by volume. A total sent from Storage Haul fills in that quote. It already covers your travel, so Your trip is set to $0. Whatever fits in your car rides free. If everything you keep fits, there is no unit and no freight.</p>
-<p>Replacing an item costs its new price, times the buy-again percentage, raised by the yearly price increase for the time you wait. What you pocket from selling it now comes off that.</p>
-<p>Units come in steps, so rent is not split evenly. Keep it in the item list is what that one item adds to the best mix: its freight, and more rent only if it is what pushes you into a bigger unit. Selling one bookcase rarely saves rent. Selling enough to drop from a 10×10 to a 5×10 does. Best mix tries every single swap from three starting points until no swap saves money, so it always costs the same as or less than the other two plans.</p>
+<p>If your things are already in a unit, tick that box. Months then count what is left, the admin fee and loading are left out because you have already paid them, and the rent is what you pay now. That rent runs for as long as anything stays in the unit, so selling a few things saves freight but not rent. Clearing the unit saves the rent, and if what you keep rides in your car, you can clear it now.</p>
+<p>The move is a freight rate per cubic foot: a base plus an amount per 1,000 miles. Your own trip to meet the load is added once. If you type a quote for the whole list, it replaces the rate and counts as one price whatever you keep, because a truck or container costs about the same with a few things fewer in it. It drops out only if what you keep rides in your car. A total sent from Storage Haul fills in that quote. It already covers your travel, so Your trip is set to $0. Whatever fits in your car rides free. If everything you keep fits, there is no unit and no freight.</p>
+<p>Replacing an item costs its new price, times the buy-again percentage, raised by the yearly price increase for the time you wait. What you keep from selling it now comes off that. Something that sells for $0 costs the hauling-away rate per cubic foot to let go.</p>
+<p>Units come in steps, so rent is not split evenly. Keep it in the item list is what that one item adds to the best mix: its freight, and more rent only if it is what pushes you into a bigger unit. The rest, such as the base rent, insurance, fees, your trip, or a quote, is shared by everything you keep, and the note under the list gives that amount and how much to let go to fit the next smaller unit. Selling one bookcase rarely saves rent. Selling enough to drop from a 10×10 to a 5×10 does. Best mix tries every single swap from three starting points until no swap saves money, so it always costs the same as or less than the other two plans.</p>
 <p>The note under each answer comes from running the best mix at every month from 0 to 72. It shows the month where that item would switch from keep to sell.</p>
 <p>Resale prices are the hardest number to know. The best mix is run twice more, with every resale price lower and then higher by the amount you set, 40% to start. An item is a close call when its answer is not the same in all three. The answer card lists the close calls and the cost of the best mix across that range. Look up those prices before you decide.</p>
 <p>Your time, the hassle of selling, wear in storage, and what something means to you stay out of the math. Mark those things never sell. Your list is saved in this browser only, unless you copy a link to the plan. The link carries the list itself; the list never goes to a server.</p>

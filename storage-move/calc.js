@@ -114,8 +114,23 @@
     return { rt: 640, ow: 390 };
   }
 
-  function suggestShipping(unitId, miles) {
-    var containers = CONTAINERS[unitId] || 1;
+  // Usable cubic feet in a full unit: about three quarters of an 8 ft tall
+  // room, the same rule Keep or Replace uses.
+  function fullCuft(unitId) {
+    var unit = UNITS.filter(function (u) { return u.id === unitId; })[0] || UNITS[2];
+    return unit.sqft * 6;
+  }
+
+  // Scale a count for a full unit down (or up) to the cubic feet you have.
+  // Without cuft, the full-unit count is used.
+  function scaled(fullCount, unitId, cuft) {
+    var c = num(cuft, 0);
+    if (!(c > 0)) return fullCount;
+    return Math.max(1, Math.ceil(fullCount * c / fullCuft(unitId) - 1e-9));
+  }
+
+  function suggestShipping(unitId, miles, cuft) {
+    var containers = scaled(CONTAINERS[unitId] || 1, unitId, cuft);
     var distance = Math.max(0, num(miles, 0));
     var linehaul = containers * (450 + 1.5 * distance);
     var onSite = 150 + 75 * containers;
@@ -125,9 +140,9 @@
     };
   }
 
-  function loadsFor(unitId, vehicleId) {
+  function loadsFor(unitId, vehicleId, cuft) {
     var row = LOADS[unitId] || LOADS["10x10"];
-    return row[vehicleId] || 1;
+    return scaled(row[vehicleId] || 1, LOADS[unitId] ? unitId : "10x10", cuft);
   }
 
   function vehicleById(id) {
@@ -536,6 +551,7 @@
     suggestAirfare: suggestAirfare,
     suggestShipping: suggestShipping,
     loadsFor: loadsFor,
+    fullCuft: fullCuft,
     vehicleById: vehicleById,
     truckById: truckById,
     defaultInputs: defaultInputs,

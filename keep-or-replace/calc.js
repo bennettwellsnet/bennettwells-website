@@ -71,7 +71,18 @@
     sellKeep: 80,        // % of the resale price you actually pocket
     buyPct: 100,         // replacements at this % of new price (used = lower)
     priceGrowth: 3,      // % per year that replacement prices rise
-    resaleSpread: 40     // test resale prices this % lower and higher
+    resaleSpread: 40,    // test resale prices this % lower and higher
+    disposeCuft: 1.25,   // $ per cubic foot to haul away what will not sell
+    inUnit: false,       // your things are already in a storage unit
+    currentRent: 165     // $ per month for the unit you already rent
+  };
+
+  // Limits that keep a typed number from turning the math upside down.
+  var LIMITS = {
+    rentRaise: [0, 50],
+    sellKeep: [0, 100],
+    buyPct: [0, 200],
+    priceGrowth: [-20, 30]
   };
 
   function num(value, fallback) {
@@ -80,6 +91,14 @@
   }
 
   function clampMin(n, min) { return n < min ? min : n; }
+
+  // A setting read as a number and held inside its LIMITS.
+  function setting(s, key, fallback) {
+    var n = num(s[key], fallback);
+    var lim = LIMITS[key];
+    if (lim) n = Math.min(lim[1], Math.max(lim[0], n));
+    return n;
+  }
 
   function pickUnit(cuft, units) {
     units = units || UNITS;
@@ -119,17 +138,22 @@
   }
 
   // Net cost to let an item go now and buy it again at the new place.
+  // Something that sells for $0 has to be hauled away, and that costs money too.
   function replaceNet(item, s) {
     var years = clampMin(num(s.months, 0), 0) / 12;
-    var buy = clampMin(num(item.replace, 0), 0) * (num(s.buyPct, 100) / 100) * Math.pow(1 + num(s.priceGrowth, 0) / 100, years);
-    var sell = clampMin(num(item.resale, 0), 0) * (num(s.sellKeep, 100) / 100);
-    return { buy: buy, sell: sell, net: buy - sell };
+    var buy = clampMin(num(item.replace, 0), 0) * (setting(s, "buyPct", 100) / 100) * Math.pow(1 + setting(s, "priceGrowth", 0) / 100, years);
+    var resale = clampMin(num(item.resale, 0), 0);
+    var sell = resale * (setting(s, "sellKeep", 100) / 100);
+    var dispose = resale > 0 ? 0 : clampMin(num(item.cuft, 0), 0) * clampMin(num(s.disposeCuft, 0), 0);
+    return { buy: buy, sell: sell, dispose: dispose, net: buy - sell + dispose };
   }
 
   // The cost of storing and moving a set of kept items.
+  // With inUnit on, your things are already in a unit: no sign-up fee and no
+  // loading, and the rent is what you pay now for as long as anything stays.
   function keepCost(kept, s, units) {
     var cuft = totalCuft(kept);
-    var allCuft = totalCuft(s.allItems || kept);
+    var inUnit = s.inUnit === true;
     var months = clampMin(num(s.months, 0), 0);
     var car = clampMin(num(s.carCuft, 0), 0);
     var out = {
@@ -142,20 +166,29 @@
     out.noUnit = out.fitsInCar && s.skipUnit !== false;
 
     if (!out.noUnit && months > 0) {
-      out.unit = pickUnit(cuft, units);
-      out.unitCount = unitCount(cuft, out.unit);
-      out.rent = rentTotal(out.unit.rent * out.unitCount, months, num(s.rentRaise, 0));
+      if (inUnit) {
+        out.unit = { id: "current", label: "your unit", capacity: Infinity, rent: clampMin(num(s.currentRent, 0), 0) };
+        out.unitCount = 1;
+      } else {
+        out.unit = pickUnit(cuft, units);
+        out.unitCount = unitCount(cuft, out.unit);
+      }
+      out.rent = rentTotal(out.unit.rent * out.unitCount, months, setting(s, "rentRaise", 0));
       out.insurance = clampMin(num(s.insurance, 0), 0) * months;
-      out.fees = clampMin(num(s.adminFee, 0), 0) * out.unitCount;
-      out.moveIn = clampMin(num(s.moveIn, 0), 0);
+      if (!inUnit) {
+        out.fees = clampMin(num(s.adminFee, 0), 0) * out.unitCount;
+        out.moveIn = clampMin(num(s.moveIn, 0), 0);
+      }
     }
 
-    // Freight only for what does not ride in the car.
+    // Freight only for what does not ride in the car. A quote is one price for
+    // the job: a truck or a container costs the same whether or not the desk
+    // goes, so selling a few things does not shrink it. It drops out only when
+    // what you keep rides in the car.
     var freightCuft = out.fitsInCar ? 0 : cuft;
     var quote = clampMin(num(s.moveQuote, 0), 0);
     if (freightCuft > 0) {
-      if (quote > 0 && allCuft > 0) out.moveOut = quote * (freightCuft / allCuft);
-      else out.moveOut = freightCuft * freightPerCuft(s);
+      out.moveOut = quote > 0 ? quote : freightCuft * freightPerCuft(s);
       out.trip = clampMin(num(s.tripCost, 0), 0);
     }
 
@@ -164,13 +197,15 @@
   }
 
   function sumReplace(items, s) {
-    var buy = 0, sell = 0;
+    var buy = 0, sell = 0, dispose = 0, disposeCount = 0;
     for (var i = 0; i < items.length; i++) {
       var r = replaceNet(items[i], s);
       buy += r.buy;
       sell += r.sell;
+      dispose += r.dispose;
+      if (r.dispose > 0) disposeCount++;
     }
-    return { buy: buy, sell: sell, net: buy - sell };
+    return { buy: buy, sell: sell, dispose: dispose, disposeCount: disposeCount, net: buy - sell + dispose };
   }
 
   function plan(id, kept, let_go, s, units) {
@@ -245,7 +280,6 @@
 
   function compare(items, settings, units) {
     var s = Object.assign({}, DEFAULTS, settings || {});
-    s.allItems = items;
     units = units || UNITS;
 
     var must = items.filter(function (it) { return it.mustKeep; });
@@ -269,6 +303,30 @@
     });
 
     return { settings: s, plans: plans, best: best, smart: smart, perItem: perItem, totalCuft: totalCuft(items) };
+  }
+
+  // The part of the best mix's storage and move bill that no single kept item
+  // changes, such as unit rent, insurance, fees, your trip, and a flat quote.
+  // The Keep it column leaves it out, so it is shown on its own.
+  function sharedKeep(result) {
+    var attributed = 0;
+    result.perItem.forEach(function (p) { if (p.kept) attributed += p.keepEach; });
+    return Math.max(0, result.smart.keep.total - attributed);
+  }
+
+  // How many cubic feet to let go to fit the next smaller unit, and what that
+  // saves a month. Null when there is no smaller unit to step down to.
+  function downsize(result, units) {
+    units = units || UNITS;
+    var k = result.smart.keep;
+    if (!k.unit || k.unitCount !== 1 || k.unit.id === "current") return null;
+    var idx = -1;
+    for (var i = 0; i < units.length; i++) if (units[i].id === k.unit.id) idx = i;
+    if (idx <= 0) return null;
+    var smaller = units[idx - 1];
+    var save = k.unit.rent - smaller.rent;
+    if (save <= 0) return null;
+    return { cuft: Math.ceil(k.cuft - smaller.capacity), unit: smaller, monthly: save };
   }
 
   // One pass over months 0..maxMonths: plan totals for the chart, and the first
@@ -330,6 +388,7 @@
     PRESETS: PRESETS,
     DEFAULT_ITEMS: DEFAULT_ITEMS,
     DEFAULTS: DEFAULTS,
+    LIMITS: LIMITS,
     pickUnit: pickUnit,
     rentTotal: rentTotal,
     replaceNet: replaceNet,
@@ -337,6 +396,8 @@
     compare: compare,
     scan: scan,
     resaleCheck: resaleCheck,
+    sharedKeep: sharedKeep,
+    downsize: downsize,
     totalCuft: totalCuft,
     freightPerCuft: freightPerCuft
   };

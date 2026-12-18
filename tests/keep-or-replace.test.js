@@ -10,7 +10,7 @@ function settings(over) {
   return Object.assign({
     months: 12, rentRaise: 0, insurance: 0, adminFee: 0, moveIn: 0,
     miles: 0, tripCost: 0, freightBase: 0, freightPerK: 0, moveQuote: 0,
-    carCuft: 0, skipUnit: true, sellKeep: 100, buyPct: 100, priceGrowth: 0
+    carCuft: 0, skipUnit: true, sellKeep: 100, buyPct: 100, priceGrowth: 0, disposeCuft: 0
   }, over);
 }
 
@@ -83,11 +83,24 @@ test("keepCost: no storage months means no rent, fees, or loading", () => {
   assert.equal(k.moveOut, 200);
 });
 
-test("keepCost: a moving quote is split by volume across the whole list", () => {
-  const kept = [item("Half", 200, 0, 0)];
-  const all = kept.concat([item("Other half", 200, 0, 0)]);
-  const k = K.keepCost(kept, settings({ moveQuote: 1000, freightBase: 99, allItems: all }));
-  assert.equal(k.moveOut, 500, "the quote replaces the freight rate");
+test("keepCost: a moving quote is one price for the move, not split by volume", () => {
+  const s = settings({ moveQuote: 1000, freightBase: 99, carCuft: 60, tripCost: 400 });
+  const all = K.keepCost([item("Half", 200, 0, 0), item("Other half", 200, 0, 0)], s);
+  const half = K.keepCost([item("Half", 200, 0, 0)], s);
+  assert.equal(all.moveOut, 1000, "the quote replaces the freight rate");
+  assert.equal(half.moveOut, 1000, "selling half does not make the truck cheaper");
+  const car = K.keepCost([item("Boxes", 50, 0, 0)], s);
+  assert.equal(car.moveOut, 0, "the quote drops out when what you keep rides in the car");
+  assert.equal(car.trip, 0);
+});
+
+test("compare: with a quote, the best mix pays all of it or none of it", () => {
+  // Split by volume, a $3,750 quote made selling three things and paying 71% of
+  // the quote look $635 cheaper. Now the quote is paid in full, or skipped when
+  // what you keep rides in the car.
+  const r = K.compare(K.DEFAULT_ITEMS, { months: 12, moveQuote: 3750, tripCost: 0 });
+  r.plans.forEach((p) => assert.ok(p.keep.moveOut === 0 || p.keep.moveOut === 3750, p.id));
+  assert.equal(r.smart.keep.fitsInCar, true, "here the cheapest way is what fits in the car");
 });
 
 test("keepCost: past the largest unit it rents more than one", () => {
@@ -190,7 +203,7 @@ function closeCallList() {
   ];
 }
 
-const closeSettings = { months: 0, miles: 0, freightBase: 2, freightPerK: 0, tripCost: 0, carCuft: 0, sellKeep: 100, buyPct: 100, priceGrowth: 0 };
+const closeSettings = { months: 0, miles: 0, freightBase: 2, freightPerK: 0, tripCost: 0, carCuft: 0, sellKeep: 100, buyPct: 100, priceGrowth: 0, disposeCuft: 0 };
 
 test("resaleCheck: an item whose answer flips with resale is a close call", () => {
   const items = closeCallList();
@@ -231,4 +244,74 @@ test("resaleCheck: reuses the base result it is given", () => {
   const base = K.compare(items, s);
   const check = K.resaleCheck(items, s, undefined, base);
   assert.deepEqual(check.perItem.map((p) => p.kept), base.perItem.map((p) => p.kept));
+});
+
+test("settings out of range are held to their limits", () => {
+  const sofa = item("Sofa", 50, 1000, 200);
+  assert.equal(K.replaceNet(sofa, settings({ buyPct: -100 })).buy, 0, "buy again at no less than 0%");
+  assert.equal(K.replaceNet(sofa, settings({ buyPct: 900 })).buy, 2000, "and no more than 200%");
+  assert.equal(K.replaceNet(sofa, settings({ sellKeep: 500 })).sell, 200, "you keep at most the whole sale price");
+  assert.equal(K.replaceNet(sofa, settings({ sellKeep: -50 })).sell, 0);
+  const grown = K.replaceNet(sofa, settings({ months: 12, priceGrowth: -90 })).buy;
+  assert.ok(Math.abs(grown - 800) < 1e-9, "prices fall at most 20% a year");
+  const k = K.keepCost([item("Furniture", 200, 0, 0)], settings({ months: 13, rentRaise: -50 }));
+  assert.equal(k.rent, 1300, "a negative rent increase counts as none");
+
+  const r = K.compare(K.DEFAULT_ITEMS, { months: 12, buyPct: -100 });
+  assert.ok(r.plans.every((p) => p.replace.buy >= 0), "buying again never pays you");
+});
+
+test("replaceNet: letting go of something that sells for $0 costs hauling it away", () => {
+  const s = settings({ disposeCuft: 1.5 });
+  assert.equal(K.replaceNet(item("Old mattress", 40, 600, 0), s).dispose, 60);
+  assert.equal(K.replaceNet(item("Old mattress", 40, 600, 0), s).net, 660);
+  assert.equal(K.replaceNet(item("Sofa", 50, 1000, 100), s).dispose, 0, "what sells is not hauled away");
+  const r = K.compare([item("Old mattress", 40, 0, 0), item("Junk", 20, 0, 0)], settings({ disposeCuft: 1.5, freightBase: 10 }));
+  assert.equal(r.plans[2].replace.dispose, 90);
+  assert.equal(r.plans[2].replace.disposeCount, 2);
+  assert.ok(K.DEFAULTS.disposeCuft > 0);
+});
+
+test("keepCost: already in a unit means no sign-up costs and your own rent", () => {
+  const s = settings({ inUnit: true, currentRent: 359, months: 3, adminFee: 40, moveIn: 350, insurance: 12 });
+  const k = K.keepCost([item("Furniture", 900, 0, 0)], s);
+  assert.equal(k.unit.id, "current");
+  assert.equal(k.unitCount, 1, "one unit, whatever the size");
+  assert.equal(k.rent, 359 * 3);
+  assert.equal(k.insurance, 36);
+  assert.equal(k.fees, 0, "the admin fee is already paid");
+  assert.equal(k.moveIn, 0, "the unit is already loaded");
+
+  const clear = K.keepCost([item("Boxes", 50, 0, 0)], Object.assign({}, s, { carCuft: 60 }));
+  assert.equal(clear.rent, 0, "if what you keep rides in the car, the unit is cleared now");
+  assert.equal(K.keepCost([item("Furniture", 900, 0, 0)], Object.assign({}, s, { months: 0 })).rent, 0);
+});
+
+test("compare: already in a unit, selling a few things saves freight but not rent", () => {
+  const sofa = item("Sofa", 100, 1000, 0);
+  const chair = item("Chair", 20, 300, 100);
+  const photos = item("Photos", 10, 0, 0, true);
+  const s = settings({ inUnit: true, currentRent: 300, months: 6, carCuft: 30, freightBase: 2 });
+  assert.equal(K.keepCost([sofa, chair, photos], s).rent, 1800);
+  assert.equal(K.keepCost([sofa, photos], s).rent, 1800, "one thing fewer, same unit, same rent");
+  const r = K.compare([sofa, chair, photos], s);
+  assert.deepEqual(r.smart.letGo.map((it) => it.name), ["Sofa"], "the chair and photos ride in the car, so the unit is cleared now");
+  assert.equal(r.smart.keep.rent, 0);
+});
+
+test("sharedKeep: what the Keep it column leaves out", () => {
+  const r = K.compare(K.DEFAULT_ITEMS, { months: 12 });
+  const attributed = r.perItem.reduce((sum, p) => sum + (p.kept ? p.keepEach : 0), 0);
+  assert.equal(Math.round(attributed), 1188, "freight only");
+  assert.equal(Math.round(K.sharedKeep(r)), 2914, "rent, insurance, fees, loading, and your trip");
+  assert.equal(Math.round(attributed + K.sharedKeep(r)), Math.round(r.smart.keep.total));
+});
+
+test("downsize: how much to let go to fit the next smaller unit", () => {
+  const d = K.downsize(K.compare(K.DEFAULT_ITEMS, { months: 12 }));
+  assert.equal(d.unit.id, "5x10");
+  assert.equal(d.cuft, 96, "396 cu ft down to the 300 a 5x10 holds");
+  assert.equal(d.monthly, 65);
+  assert.equal(K.downsize(K.compare([item("Box", 100, 500, 0)], settings({ carCuft: 0 }))), null, "a 5x5 has nothing smaller");
+  assert.equal(K.downsize(K.compare(K.DEFAULT_ITEMS, { months: 12, inUnit: true, currentRent: 359 })), null, "not for a unit you already rent");
 });
