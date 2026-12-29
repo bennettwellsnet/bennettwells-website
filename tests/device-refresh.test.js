@@ -68,3 +68,44 @@ test("age profile splits covered and expired", () => {
   assert.equal(a[1].expired, 6);
   assert.equal(a[1].pastCycle, 6);
 });
+
+const CSV = require("../it-lab/csv.js");
+
+test("CSV parser handles quotes, BOM and CRLF", () => {
+  const rows = CSV.parse('\uFEFFa,b\r\n"x, y","he said ""hi"""\r\n');
+  assert.deepEqual(rows, [["a", "b"], ["x, y", 'he said "hi"']]);
+  assert.deepEqual(CSV.parse("a;b\n1;2"), [["a", "b"], ["1", "2"]]);
+  assert.equal(CSV.date("3/15/2023"), Date.UTC(2023, 2, 15));
+  assert.equal(CSV.date("2024-07-01T10:00:00Z"), Date.UTC(2024, 6, 1));
+});
+
+test("Intune export becomes cohorts by type and year", () => {
+  const text = [
+    "Device name,Enrolled date,OS,OS version,Model,Serial number",
+    "PC-1,2022-03-01,Windows,10.0.22631,Latitude 5430,A1",
+    "PC-2,2022-09-12,Windows,10.0.22631,Latitude 5430,A2",
+    "PC-3,2023-01-05,Windows,10.0.22631,OptiPlex 7010,A3",
+    "MAC-1,2024-02-01,macOS,14.5,MacBook Pro (14-inch),A4",
+    "PHONE,2024-02-01,iOS,17.5,iPhone 15,A5",
+    "BAD,,Windows,10,Latitude,A6"
+  ].join("\n");
+  const r = CSV.records(text);
+  const out = D.fromInventory(r.records, r.headers, CSV);
+  assert.equal(out.used, 4);
+  assert.equal(out.skipped.mobile, 1);
+  assert.equal(out.skipped.noDate, 1);
+  const by = Object.fromEntries(out.fleet.map((f) => [f.type + f.year, f.count]));
+  assert.equal(by["Windows laptop2022"], 2);
+  assert.equal(by["Desktop2023"], 1);
+  assert.equal(by["Mac laptop2024"], 1);
+});
+
+test("Jamf export uses PO date and warranty expiration", () => {
+  const text = "Computer Name,Model,Operating System,PO Date,Warranty Expiration\nM1,MacBook Air (M2),macOS 14.4,01/10/2023,01/10/2026\nM2,MacBook Air (M2),macOS 14.4,03/02/2023,03/02/2026";
+  const r = CSV.records(text);
+  const out = D.fromInventory(r.records, r.headers, CSV);
+  assert.equal(out.fleet.length, 1);
+  assert.equal(out.fleet[0].count, 2);
+  assert.equal(out.fleet[0].warranty, 3);
+  assert.equal(out.dateColumn, "PO Date");
+});

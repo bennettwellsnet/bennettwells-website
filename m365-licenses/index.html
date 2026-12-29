@@ -60,8 +60,9 @@
 <p class="hint">Purchased and assigned: Microsoft 365 admin center, Billing, Licenses. Active: the Microsoft 365 usage reports for the last 90 days. Copilot adoption is in the Copilot usage report.</p>
 </fieldset>
 <fieldset>
-<legend>Timing</legend>
-<p class="hint">On annual subscriptions, seats can usually only be reduced at renewal. Start the clean-up a month or two before your anniversary date so the savings are real.</p>
+<legend>Renewal</legend>
+<div class="field"><label for="renewal">Next renewal date</label><input id="renewal" type="date"></div>
+<p class="hint">On annual subscriptions, seats can usually only be reduced at renewal. Start the clean-up a month or two before the anniversary date so the savings are real.</p>
 </fieldset>
 </form>
 
@@ -107,6 +108,39 @@
 <p class="status" id="status" role="status"></p>
 </div>
 
+<div class="card" id="importCard">
+<h2>Import the usage report</h2>
+<p class="lead">Load the Microsoft 365 active users report and the assigned and active counts fill in for you, with a list of who to reclaim. The file is read in your browser and never uploaded.</p>
+<ul class="steps">
+<li>Microsoft 365 admin center, Reports, Usage, Microsoft 365 apps or Active users, pick 90 days, then Export. The file has an Assigned Products column and a Last Activity Date.</li>
+<li>Start from the report keeps only the licenses in the file, with purchased set to assigned; then enter what you actually bought. Update my rows keeps your purchased counts and other licenses. Prices carry over either way; new licenses come in at $0.</li>
+<li>If your tenant hides user names in reports, the counts still work; turn off the privacy setting under Org settings, Reports to get names.</li>
+</ul>
+<div class="import-row">
+<label class="btn small" for="csvFile">Choose the report CSV</label>
+<input type="file" id="csvFile" accept=".csv,text/csv" class="sr-only">
+<label class="check"><input type="radio" name="importMode" value="fresh" checked> Start from the report</label>
+<label class="check"><input type="radio" name="importMode" value="merge"> Update my rows</label>
+<label class="check" for="days">Inactive after</label>
+<select id="days" class="inline"><option value="30">30 days</option><option value="60">60 days</option><option value="90" selected>90 days</option><option value="180">180 days</option></select>
+<button type="button" class="btn small ghost" id="sampleCsv">Download a sample file</button>
+</div>
+<p class="status" id="importStatus" role="status"></p>
+</div>
+
+<div class="card" id="reclaimCard" hidden>
+<h2>Who to reclaim</h2>
+<p class="lead" id="reclaimLead"></p>
+<div class="field inline-field"><label for="reclaimSku">License</label><select id="reclaimSku"></select></div>
+<div class="table-wrap">
+<table class="grid" id="reclaimTable">
+<thead><tr><th>Name</th><th>User</th><th>Last activity</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<div class="btn-row"><button type="button" class="btn small ghost" id="reclaimCsv">Download the reclaim list (CSV)</button><button type="button" class="btn small ghost" id="reclaimClear">Clear the list</button></div>
+</div>
+
 <details class="card method">
 <summary>How the math works</summary>
 <div class="method-body">
@@ -130,6 +164,7 @@
 </footer>
 
 <script src="/it-lab/lab.js"></script>
+<script src="/it-lab/csv.js"></script>
 <script src="/m365-licenses/calc.js"></script>
 <script src="/m365-licenses/app.js"></script>
 </body>

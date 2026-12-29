@@ -78,7 +78,104 @@
     };
   }
 
-  var api = { DEMO: DEMO, clean: clean, analyze: analyze };
+
+  var FREE = /(free|trial|viral|exploratory|adhoc|ad hoc|self-service|power automate free|individual)/i;
+
+  function prettySku(s) {
+    s = String(s).trim().replace(/\s+/g, " ");
+    if (s !== s.toUpperCase()) return s;
+    return s.split(" ").map(function (w) {
+      if (/\d/.test(w) || w.length <= 2) return w;
+      if (w === "AND" || w === "FOR") return w.toLowerCase();
+      return w.charAt(0) + w.slice(1).toLowerCase();
+    }).join(" ");
+  }
+
+  function splitProducts(cell) {
+    cell = String(cell || "").trim();
+    if (!cell) return [];
+    var parts = /[+;|]/.test(cell) ? cell.split(/[+;|]/) : cell.split(",");
+    return parts.map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+
+  /*
+   * Read the Microsoft 365 "Active users" report (or a users export with a
+   * licenses column and a last-activity date). Counts assigned and active users
+   * per product and lists the inactive people. Existing rows keep their price,
+   * purchased count and downgrade settings.
+   */
+  function fromUsage(records, headers, csv, existing, opts) {
+    opts = opts || {};
+    var days = opts.days || 90;
+    var col = {
+      upn: csv.findCol(headers, ["User Principal Name", "UserPrincipalName", "UPN", "Email", "Sign-in name"]),
+      name: csv.findCol(headers, ["Display Name", "DisplayName", "Name"]),
+      products: csv.findCol(headers, ["Assigned Products", "Licenses", "Assigned licenses", "Products", "License"]),
+      last: csv.findCol(headers, ["Last Activity Date", "Last activity date (UTC)", "Last sign-in", "LastSignInDateTime", "Last activity"]),
+      deleted: csv.findCol(headers, ["Is Deleted", "IsDeleted"]),
+      refresh: csv.findCol(headers, ["Report Refresh Date", "Report date"])
+    };
+    if (!col.products) return { error: "No licenses or assigned products column found." };
+
+    var ref = NaN;
+    if (col.refresh) records.some(function (r) { ref = csv.date(r[col.refresh]); return isFinite(ref); });
+    if (!isFinite(ref) && col.last) {
+      records.forEach(function (r) { var t = csv.date(r[col.last]); if (isFinite(t) && !(t <= ref)) ref = t; });
+    }
+    if (!isFinite(ref)) ref = opts.today || Date.now();
+    var cutoff = ref - days * 86400000;
+
+    var byKey = {}, users = 0, skippedFree = {}, noActivityCol = !col.last;
+    records.forEach(function (r) {
+      if (col.deleted && /^true$/i.test(r[col.deleted])) return;
+      var prods = splitProducts(r[col.products]);
+      if (!prods.length) return;
+      users++;
+      var t = col.last ? csv.date(r[col.last]) : NaN;
+      var active = noActivityCol ? true : isFinite(t) && t >= cutoff;
+      prods.forEach(function (p) {
+        var name = prettySku(p);
+        if (FREE.test(name)) { skippedFree[name] = (skippedFree[name] || 0) + 1; return; }
+        var k = csv.norm(name);
+        if (!byKey[k]) byKey[k] = { sku: name, assigned: 0, active: 0, inactiveUsers: [] };
+        var b = byKey[k];
+        b.assigned++;
+        if (active) b.active++;
+        else b.inactiveUsers.push({ upn: col.upn ? r[col.upn] : "", name: col.name ? r[col.name] : "", last: isFinite(t) ? new Date(t).toISOString().slice(0, 10) : "Never" });
+      });
+    });
+
+    // fresh: keep only licenses in the file (prices and downgrade picks carry over); purchased starts at assigned.
+    var rows = (existing || []).map(clean), seen = {};
+    if (opts.fresh) rows = rows.filter(function (r) { return byKey[csv.norm(r.sku)]; });
+    rows.forEach(function (r) {
+      var b = byKey[csv.norm(r.sku)];
+      if (!b) return;
+      seen[csv.norm(r.sku)] = true;
+      r.assigned = b.assigned;
+      r.active = b.active;
+      if (opts.fresh || r.purchased < r.assigned) r.purchased = r.assigned;
+      if (r.downgrade > r.active) r.downgrade = 0;
+    });
+    if (opts.fresh) rows.forEach(function (r) { if (r.to && !byKey[csv.norm(r.to)]) r.to = ""; });
+    var added = [];
+    Object.keys(byKey).forEach(function (k) {
+      if (seen[k]) return;
+      var b = byKey[k];
+      var row = clean({ sku: b.sku, price: 0, purchased: b.assigned, assigned: b.assigned, active: b.active, downgrade: 0, to: "" });
+      rows.push(row);
+      added.push(row.sku);
+    });
+    var inactive = {};
+    Object.keys(byKey).forEach(function (k) { inactive[byKey[k].sku] = byKey[k].inactiveUsers; });
+    return {
+      rows: rows, users: users, products: Object.keys(byKey).length, added: added, inactive: inactive,
+      skippedFree: Object.keys(skippedFree), reference: new Date(ref).toISOString().slice(0, 10), days: days,
+      noActivityCol: noActivityCol, columns: col
+    };
+  }
+
+  var api = { DEMO: DEMO, clean: clean, analyze: analyze, fromUsage: fromUsage, prettySku: prettySku, splitProducts: splitProducts };
   root.M365Licenses = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

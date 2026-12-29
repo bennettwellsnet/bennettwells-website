@@ -127,7 +127,60 @@
     return Object.keys(rows).map(Number).sort(function (a, b) { return a - b; }).map(function (k) { return rows[k]; });
   }
 
-  var api = { TYPES: TYPES, DEMO: DEMO, clean: clean, plan: plan, levelBudget: levelBudget, ageProfile: ageProfile };
+
+  var TYPE_DEFAULTS = {
+    "Windows laptop": { cost: 1300, cycle: 4 },
+    "Mac laptop": { cost: 2000, cycle: 4 },
+    "Desktop": { cost: 950, cycle: 5 },
+    "Other": { cost: 1200, cycle: 5 }
+  };
+  var DESKTOP = /(desktop|optiplex|thinkcentre|elitedesk|prodesk|precision tower|tower|mini pc|nuc|imac|mac mini|mac studio|mac pro|all-in-one|aio)/i;
+  var MOBILE = /(ios|ipados|android|iphone|ipad|windows mobile|chrome ?os)/i;
+
+  /*
+   * Turn an Intune or Jamf inventory export into cohorts.
+   * records/headers come from LabCsv.records; csv is LabCsv (column and date helpers).
+   * Uses a purchase date when the file has one, else the enrollment date.
+   */
+  function fromInventory(records, headers, csv, opts) {
+    opts = opts || {};
+    var col = {
+      os: csv.findCol(headers, ["Operating system", "OS", "Platform", "Operating System Name"]),
+      model: csv.findCol(headers, ["Model", "Model Identifier", "Product name", "Hardware model"]),
+      purchase: csv.findCol(headers, ["Purchase date", "PO Date", "Purchased", "Purchase Date", "Order date"]),
+      enrolled: csv.findCol(headers, ["Enrolled date", "Enrollment date", "Last Enrollment", "Enrolled", "Initial Entry Date", "First seen"]),
+      warranty: csv.findCol(headers, ["Warranty Expiration", "Warranty end", "Warranty expiration date", "AppleCare expiration"]),
+      chassis: csv.findCol(headers, ["Chassis type", "Form factor", "Device type"])
+    };
+    var dateCol = col.purchase || col.enrolled;
+    var groups = {}, skipped = { mobile: 0, noDate: 0 }, used = 0;
+    records.forEach(function (r) {
+      var os = col.os ? r[col.os] : "", model = col.model ? r[col.model] : "", chassis = col.chassis ? r[col.chassis] : "";
+      if (MOBILE.test(os) || /iphone|ipad/i.test(model)) { skipped.mobile++; return; }
+      var t = dateCol ? csv.date(r[dateCol]) : NaN;
+      if (!isFinite(t) && col.enrolled && dateCol !== col.enrolled) t = csv.date(r[col.enrolled]);
+      if (!isFinite(t)) { skipped.noDate++; return; }
+      var year = new Date(t).getUTCFullYear();
+      var mac = /mac/i.test(os) || /mac/i.test(model);
+      var desk = DESKTOP.test(model) || DESKTOP.test(chassis);
+      var type = mac ? (desk ? "Desktop" : "Mac laptop") : /windows/i.test(os) || !os ? (desk ? "Desktop" : "Windows laptop") : "Other";
+      var key = type + "|" + year;
+      if (!groups[key]) groups[key] = { type: type, year: year, count: 0, wYears: [] };
+      groups[key].count++;
+      var w = col.warranty ? csv.date(r[col.warranty]) : NaN;
+      if (isFinite(w)) groups[key].wYears.push(Math.max(0, (w - t) / (365.25 * 86400000)));
+      used++;
+    });
+    var label = { "Windows laptop": "Windows laptops", "Mac laptop": "MacBooks", "Desktop": "Desktops", "Other": "Other devices" };
+    var fleet = Object.keys(groups).map(function (k) {
+      var g = groups[k], d = TYPE_DEFAULTS[g.type];
+      var w = g.wYears.length ? Math.round(g.wYears.reduce(function (a, b) { return a + b; }, 0) / g.wYears.length) : (opts.warranty || 3);
+      return clean({ name: label[g.type] + ", " + g.year, type: g.type, count: g.count, year: g.year, cost: d.cost, warranty: w, cycle: d.cycle });
+    }).sort(function (a, b) { return TYPES.indexOf(a.type) - TYPES.indexOf(b.type) || a.year - b.year; });
+    return { fleet: fleet, used: used, skipped: skipped, columns: col, dateColumn: dateCol };
+  }
+
+  var api = { TYPE_DEFAULTS: TYPE_DEFAULTS, fromInventory: fromInventory, TYPES: TYPES, DEMO: DEMO, clean: clean, plan: plan, levelBudget: levelBudget, ageProfile: ageProfile };
   root.DeviceRefresh = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
