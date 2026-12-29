@@ -69,6 +69,7 @@
 <div class="panel spaced">
 <h2>Checklist rules</h2>
 <p class="lead">Due times count from the start, move or last-day time. Tasks marked <span class="pill bad">Access</span> remove access; late ones are audit findings.</p>
+<div class="btn-row tight"><button type="button" class="btn small ghost" id="editRules">Edit checklists</button><button type="button" class="btn small ghost" id="resetRules" hidden>Restore defaults</button></div>
 <div id="rules"></div>
 </div>
 </div>
@@ -86,6 +87,12 @@
 <h3>Tasks by request type</h3>
 <svg class="chart" id="typeChart" role="img" aria-label="Tasks by request type and status"></svg>
 <div class="legend" id="typeLegend"></div>
+</div>
+
+<div class="card">
+<h3>Six-month trend</h3>
+<svg class="chart" id="trendChart" role="img" aria-label="On-time task rate and day-one readiness by month"></svg>
+<div class="legend" id="trendLegend"></div>
 </div>
 
 <div class="card" id="findingsCard">

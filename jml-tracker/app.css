@@ -83,3 +83,10 @@
   .tasks li { grid-template-columns: 22px 1fr auto; }
   .tasks .owner, .tasks .due { display: none; }
 }
+
+.btn-row.tight { margin: 0 0 12px; }
+.rule-edit { display: grid; grid-template-columns: minmax(0, 1fr) 72px auto 26px; gap: 6px; align-items: center; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px dashed var(--border); }
+.rule-edit input[type="text"] { grid-column: 1 / -1; }
+.rule-edit input, .rule-edit select { padding: 5px 6px; font-size: 0.8rem; }
+.rule-edit .check { font-size: 0.75rem; }
+.rule-group > .btn { margin-top: 4px; }

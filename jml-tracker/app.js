@@ -11,11 +11,15 @@
 
   var shared = L.readShared();
   var saved = shared || L.load(KEY, null);
-  var reqs = saved && Array.isArray(saved) ? saved.filter(valid) : J.demo(Date.now());
+  // Older saves were a bare array of requests; newer ones carry custom checklists too.
+  var savedReqs = Array.isArray(saved) ? saved : saved && Array.isArray(saved.reqs) ? saved.reqs : null;
+  var tpls = J.cleanTemplates(saved && !Array.isArray(saved) && saved.templates ? saved.templates : null);
+  var editing = false;
+  var reqs = savedReqs ? savedReqs.filter(valid) : J.demo(Date.now());
   var openIds = {};
 
   function valid(r) { return r && J.TEMPLATES[r.type] && !isNaN(Date.parse(r.effective)) && typeof r.name === "string"; }
-  function persist() { L.save(KEY, reqs); }
+  function persist() { L.save(KEY, { reqs: reqs, templates: tpls }); }
 
   function fmt(ms) {
     return new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -35,7 +39,11 @@
   }
   function pill(pair) { return '<span class="pill ' + pair[0] + '">' + pair[1] + "</span>"; }
 
+  var OWNERS = ["HR", "Manager", "IT", "Facilities", "Security"];
   function renderRules() {
+    $("editRules").textContent = editing ? "Done editing" : "Edit checklists";
+    $("resetRules").hidden = !editing;
+    if (editing) return renderEditor();
     $("rules").innerHTML = J.TYPES.map(function (t) {
       return '<div class="rule-group"><h4>' + t + "</h4><ul>" + J.TEMPLATES[t].map(function (x) {
         return "<li><span>" + L.esc(x.task) + (x.critical ? ' <span class="pill bad">Access</span>' : "") + "</span><span>" + offsetText(x.offset) + "</span></li>";
@@ -43,9 +51,49 @@
     }).join("");
   }
 
+  function renderEditor() {
+    var box = $("rules");
+    box.textContent = "";
+    J.TYPES.forEach(function (type) {
+      var g = document.createElement("div");
+      g.className = "rule-group";
+      g.innerHTML = "<h4>" + type + '</h4><p class="hint">Hours before (negative) or after the effective time.</p>';
+      tpls[type].forEach(function (x, i) {
+        var row = document.createElement("div");
+        row.className = "rule-edit";
+        row.innerHTML = '<input type="text" maxlength="100" aria-label="Task">' +
+          '<select aria-label="Owner">' + OWNERS.map(function (o) { return "<option>" + o + "</option>"; }).join("") + "</select>" +
+          '<input type="number" min="-2000" max="2000" step="1" aria-label="Hours from the effective time">' +
+          '<label class="check" title="Removes access"><input type="checkbox"> Access</label>' +
+          '<button type="button" class="icon-btn" aria-label="Remove task">&times;</button>';
+        var els = row.querySelectorAll("input, select");
+        els[0].value = x.task; els[1].value = x.owner; els[2].value = x.offset; els[3].checked = x.critical;
+        els[0].addEventListener("input", function () { x.task = els[0].value || "Untitled task"; update(); });
+        els[1].addEventListener("change", function () { x.owner = els[1].value; update(); });
+        els[2].addEventListener("input", function () { var v = Number(els[2].value); if (isFinite(v)) { x.offset = Math.round(v); update(); } });
+        els[3].addEventListener("change", function () { x.critical = els[3].checked; update(); });
+        row.querySelector(".icon-btn").addEventListener("click", function () { tpls[type].splice(i, 1); renderEditor(); update(); });
+        g.appendChild(row);
+      });
+      var add = document.createElement("button");
+      add.type = "button";
+      add.className = "btn small ghost";
+      add.textContent = "Add a " + type.toLowerCase() + " task";
+      add.addEventListener("click", function () {
+        tpls[type].push({ id: type.charAt(0).toLowerCase() + "-c" + Date.now().toString(36), task: "New task", owner: "IT", offset: 24, critical: false });
+        renderEditor();
+        update();
+        var inputs = g.parentNode.querySelectorAll(".rule-group")[J.TYPES.indexOf(type)].querySelectorAll('.rule-edit input[type="text"]');
+        if (inputs.length) { inputs[inputs.length - 1].focus(); inputs[inputs.length - 1].select(); }
+      });
+      g.appendChild(add);
+      box.appendChild(g);
+    });
+  }
+
   function update() {
     var now = Date.now();
-    var s = J.summarize(reqs, now);
+    var s = J.summarize(reqs, now, tpls);
 
     var head, text;
     if (!reqs.length) {
@@ -88,6 +136,15 @@
     });
     L.legend($("typeLegend"), series);
 
+    L.barChart($("trendChart"), {
+      labels: s.trend.map(function (m) { return m.label + " (" + m.requests + ")"; }),
+      series: [{ name: "Tasks on time", color: "#1a3560", values: s.trend.map(function (m) { return m.onTimeRate == null ? 0 : m.onTimeRate * 100; }) }],
+      line: { name: "Ready on day one", color: "#c9a84c", values: s.trend.map(function (m) { return m.readyRate == null ? null : m.readyRate * 100; }) },
+      format: function (v) { return Math.round(v) + "%"; },
+      height: 200
+    });
+    L.legend($("trendLegend"), [{ name: "Finished tasks done on time", color: "#1a3560" }, { name: "New hires ready on day one (dashed)", color: "#c9a84c" }]);
+
     $("findings").innerHTML = s.findings.length ? s.findings.map(function (f) {
       var r = f.review.req;
       return '<div class="finding"><span><strong>' + L.esc(r.name) + "</strong> · " + r.type + " · " + L.esc(f.task.def.task) + "</span><span>" +
@@ -95,6 +152,7 @@
     }).join("") : '<p class="empty">No late access removals. This is what an auditor wants to see.</p>';
 
     renderBoard(s, now);
+    if (!editing) renderRules();
     persist();
   }
 
@@ -173,7 +231,7 @@
   $("exportCsv").addEventListener("click", function () {
     var now = Date.now(), rows = [["Person", "Department", "Type", "Effective", "Task", "Owner", "Access removal", "Due", "Done", "Status", "Hours late"]];
     reqs.forEach(function (r) {
-      J.review(r, now).tasks.forEach(function (t) {
+      J.review(r, now, tpls).tasks.forEach(function (t) {
         rows.push([r.name, r.dept || "", r.type, r.effective, t.def.task, t.def.owner, t.def.critical ? "Yes" : "No", new Date(t.due).toISOString(),
           t.done ? new Date(t.done).toISOString() : "", t.status, t.lateBy ? Math.round(t.lateBy * 10) / 10 : 0]);
       });
@@ -184,7 +242,9 @@
 
   L.navToggle();
   L.sharedBanner($("shareBanner"), !!shared);
-  L.toolbar($("shareBar"), function () { return reqs; }, { shareNote: "it includes the names on the board." });
+  L.toolbar($("shareBar"), function () { return { reqs: reqs, templates: tpls }; }, { shareNote: "it includes the names on the board." });
+  $("editRules").addEventListener("click", function () { editing = !editing; renderRules(); });
+  $("resetRules").addEventListener("click", function () { tpls = J.cleanTemplates(null); renderRules(); update(); });
   renderRules();
   update();
   setInterval(update, 60000);
