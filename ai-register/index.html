@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Tool Governance Register · Approved AI tools, risk and adoption | Bennett Wells</title>
+<meta name="description" content="Keep a register of AI tools: who owns each one, what data it may see, which controls it has, a risk score, license cost and adoption. Spot shadow AI, risky approvals and idle seats.">
+<link rel="canonical" href="https://bennettwells.net/ai-register/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bennett Wells">
+<meta property="og:title" content="AI Tool Governance Register">
+<meta property="og:description" content="Risk scores, data rules, adoption and spend for every AI tool, with shadow AI and stale reviews flagged.">
+<meta property="og:url" content="https://bennettwells.net/ai-register/">
+<meta property="og:image" content="https://bennettwells.net/og-image.png">
+<link rel="icon" href="/ai-register/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/it-lab/lab.css">
+<link rel="stylesheet" href="/ai-register/app.css">
+</head>
+<body>
+<a class="skip" href="#verdict">Skip to the result</a>
+
+<nav class="navbar scrolled" id="navbar">
+<a href="/" class="nav-logo">BW</a>
+<div class="nav-links" id="navLinks">
+<a href="/#about">About</a>
+<a href="/#expertise">Expertise</a>
+<a href="/#projects">Work</a>
+<a href="/projects">Lab</a>
+<a href="/#contact">Contact</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+<span></span><span></span><span></span>
+</button>
+</nav>
+
+<header class="lab-hero">
+<div class="lab-hero-bg"></div>
+<div class="lab-hero-grid"></div>
+<div class="lab-hero-inner">
+<a href="/projects" class="back-link">Back to the Lab</a>
+<p class="hero-eyebrow">Lab · IT Operations</p>
+<h1>AI Tool Governance Register</h1>
+<p class="dek">People adopt AI tools faster than IT can review them. Keep one register: what each tool is for, who owns it, the most sensitive data it may see, which controls it has, and what it costs. The register scores the risk and flags shadow AI, risky approvals, idle seats and overdue reviews.</p>
+</div>
+</header>
+
+<main class="lab">
+<div class="layout">
+<form id="editor" class="panel" autocomplete="off">
+<h2 id="editorTitle">Add a tool</h2>
+<p class="lead">The demo register uses generic tool names. Your entries are saved in this browser only.</p>
+<input type="hidden" id="editIndex" value="-1">
+<div class="field"><label for="fName">Tool</label><input id="fName" type="text" maxlength="80" required placeholder="e.g. Meeting note-taker"></div>
+<div class="field"><label for="fUse">What it is used for</label><input id="fUse" type="text" maxlength="120"></div>
+<div class="field-row">
+<div class="field"><label for="fStatus">Status</label><select id="fStatus"></select></div>
+<div class="field"><label for="fData">Most sensitive data allowed</label><select id="fData"></select></div>
+</div>
+<div class="field-row">
+<div class="field"><label for="fOwner">Business owner</label><input id="fOwner" type="text" maxlength="40"></div>
+<div class="field"><label for="fReview">Next review</label><input id="fReview" type="date"></div>
+</div>
+<div class="field-row three">
+<div class="field"><label for="fSeats">Paid seats</label><input id="fSeats" type="number" min="0" max="1000000" step="1" value="0"></div>
+<div class="field"><label for="fPrice">$ / seat / mo</label><input id="fPrice" type="number" min="0" max="100000" step="1" value="0"></div>
+<div class="field"><label for="fActive">Active users</label><input id="fActive" type="number" min="0" max="1000000" step="1" value="0"></div>
+</div>
+<fieldset>
+<legend>Controls in place</legend>
+<div id="controls"></div>
+</fieldset>
+<div class="btn-row">
+<button type="submit" class="btn" id="saveBtn">Add to the register</button>
+<button type="button" class="btn ghost" id="cancelEdit" hidden>Cancel</button>
+</div>
+<p class="status" id="formStatus" role="status"></p>
+</form>
+
+<section class="output" aria-live="polite">
+<div class="verdict" id="verdict">
+<p class="eyebrow">The register</p>
+<h2 id="verdictHead">-</h2>
+<p id="verdictText"></p>
+</div>
+<div class="stats" id="stats"></div>
+<div class="card">
+<h3>Risk score by tool</h3>
+<svg class="chart" id="riskChart" role="img" aria-label="Risk score by AI tool"></svg>
+<div class="legend" id="riskLegend"></div>
+</div>
+<div class="card">
+<h3>The tools</h3>
+<div id="list"></div>
+<div class="btn-row">
+<button type="button" class="btn small ghost" id="exportCsv">Download the register (CSV)</button>
+<button type="button" class="btn small ghost" id="resetDemo">Reset to demo register</button>
+</div>
+<p class="status" id="status" role="status"></p>
+</div>
+</section>
+</div>
+
+<div class="layout wide">
+<details class="card method">
+<summary>How the score works</summary>
+<div class="method-body">
+<p>Each missing control adds points, and the total is weighted by the most sensitive data the tool may see:</p>
+<ul id="pointsList"></ul>
+<p>Data weights: Public × 0.5, Internal × 1, Confidential × 1.35, Regulated × 1.7. The score caps at 100. Under 25 is low, 25 to 49 medium, 50 and up high.</p>
+<p>Findings: approved tools with a high score, regulated data on a fully approved tool that lacks any control, blocked or unreviewed tools that people already use, adoption under 60% of paid seats, and reviews that are overdue or missing.</p>
+<p>Controls come from the vendor's contract and admin console, not its marketing page. Demo data only.</p>
+</div>
+</details>
+</div>
+</main>
+
+<footer>
+<div class="footer-inner">
+<span class="footer-logo">Bennett Wells</span>
+<span>&#169; 2026</span>
+</div>
+</footer>
+
+<script src="/it-lab/lab.js"></script>
+<script src="/ai-register/calc.js"></script>
+<script src="/ai-register/app.js"></script>
+</body>
+</html>
