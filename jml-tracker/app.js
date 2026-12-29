@@ -1,0 +1,187 @@
+/* Joiner, Mover, Leaver Tracker: the page. */
+(function () {
+  "use strict";
+  var J = window.JML, L = window.Lab;
+  var KEY = "bw.jmlTracker.v1";
+  var $ = function (id) { return document.getElementById(id); };
+  var STATUS = {
+    "on-time": ["ok", "On time"], "late": ["warn", "Late"], "overdue": ["bad", "Overdue"], "upcoming": ["mute", "Upcoming"]
+  };
+  var OVERALL = { "closed": ["ok", "Closed"], "closed-late": ["warn", "Closed late"], "overdue": ["bad", "Overdue"], "open": ["info", "Open"] };
+
+  var saved = L.load(KEY, null);
+  var reqs = saved && Array.isArray(saved) ? saved.filter(valid) : J.demo(Date.now());
+  var openIds = {};
+
+  function valid(r) { return r && J.TEMPLATES[r.type] && !isNaN(Date.parse(r.effective)) && typeof r.name === "string"; }
+  function persist() { L.save(KEY, reqs); }
+
+  function fmt(ms) {
+    return new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  function fmtDate(iso) {
+    return new Date(iso).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  }
+  function hours(h) {
+    if (h < 1) return Math.max(1, Math.round(h * 60)) + " min";
+    if (h < 48) return Math.round(h) + " h";
+    return Math.round(h / 24) + " days";
+  }
+  function offsetText(o) {
+    if (o === 0) return "at the time";
+    var a = Math.abs(o), unit = a % 24 === 0 && a >= 24 ? (a / 24) + (a === 24 ? " day" : " days") : a + (a === 1 ? " hour" : " hours");
+    return unit + (o < 0 ? " before" : " after");
+  }
+  function pill(pair) { return '<span class="pill ' + pair[0] + '">' + pair[1] + "</span>"; }
+
+  function renderRules() {
+    $("rules").innerHTML = J.TYPES.map(function (t) {
+      return '<div class="rule-group"><h4>' + t + "</h4><ul>" + J.TEMPLATES[t].map(function (x) {
+        return "<li><span>" + L.esc(x.task) + (x.critical ? ' <span class="pill bad">Access</span>' : "") + "</span><span>" + offsetText(x.offset) + "</span></li>";
+      }).join("") + "</ul></div>";
+    }).join("");
+  }
+
+  function update() {
+    var now = Date.now();
+    var s = J.summarize(reqs, now);
+
+    var head, text;
+    if (!reqs.length) {
+      head = "The board is empty.";
+      text = "Add a request on the left, or reset to the demo board.";
+    } else {
+      head = s.findings.length
+        ? s.findings.length + (s.findings.length === 1 ? " audit finding" : " audit findings") + " and " + s.totals.overdue + " overdue " + (s.totals.overdue === 1 ? "task" : "tasks")
+        : s.totals.overdue ? s.totals.overdue + " overdue " + (s.totals.overdue === 1 ? "task" : "tasks") + ", no audit findings" : "Everything is on track";
+      text = L.pct(s.onTimeRate) + " of finished tasks were done on time across " + reqs.length + " requests. ";
+      if (s.readyOnDayOne != null) text += L.pct(s.readyOnDayOne) + " of new hires were ready on day one" + (s.avgReadyHours > 0 ? ", and the rest waited " + hours(s.avgReadyHours) + " on average. " : ". ");
+      if (s.findings.length) {
+        var worst = s.findings.slice().sort(function (a, b) { return b.task.lateBy - a.task.lateBy; })[0];
+        text += "Worst: " + worst.review.req.name + "'s \u201c" + worst.task.def.task.toLowerCase() + "\u201d ran " + hours(worst.task.lateBy) + " past due.";
+      }
+    }
+    $("verdictHead").textContent = head;
+    $("verdictText").textContent = text;
+
+    $("stats").innerHTML = [
+      ["On time", L.pct(s.onTimeRate), "of finished tasks", s.onTimeRate >= 0.95 ? "good" : s.onTimeRate >= 0.85 ? "warn" : "bad"],
+      ["Overdue", String(s.totals.overdue), "open tasks past due", s.totals.overdue ? "bad" : "good"],
+      ["Findings", String(s.findings.length), "late access removal", s.findings.length ? "bad" : "good"],
+      ["Day-one ready", s.readyOnDayOne == null ? "-" : L.pct(s.readyOnDayOne), "of new hires", s.readyOnDayOne == null ? "" : s.readyOnDayOne >= 0.9 ? "good" : "warn"],
+      ["Open requests", String(s.openRequests), "of " + reqs.length, ""]
+    ].map(function (x) {
+      return '<div class="stat ' + x[3] + '"><div class="k">' + x[0] + '</div><div class="v">' + L.esc(x[1]) + '</div><div class="s">' + L.esc(x[2]) + "</div></div>";
+    }).join("");
+
+    var series = [
+      { name: "On time", color: "#10b981", key: "onTime" }, { name: "Late", color: "#f59e0b", key: "late" },
+      { name: "Overdue", color: "#ef4444", key: "overdue" }, { name: "Upcoming", color: "#cbd5e1", key: "upcoming" }
+    ];
+    L.barChart($("typeChart"), {
+      labels: J.TYPES.map(function (t) { return t + "s (" + s.byType[t].requests + ")"; }),
+      series: series.map(function (se) { return { name: se.name, color: se.color, values: J.TYPES.map(function (t) { return s.byType[t][se.key]; }) }; }),
+      format: function (v) { return String(Math.round(v)); },
+      height: 220
+    });
+    L.legend($("typeLegend"), series);
+
+    $("findings").innerHTML = s.findings.length ? s.findings.map(function (f) {
+      var r = f.review.req;
+      return '<div class="finding"><span><strong>' + L.esc(r.name) + "</strong> · " + r.type + " · " + L.esc(f.task.def.task) + "</span><span>" +
+        pill(STATUS[f.task.status]) + " " + hours(f.task.lateBy) + " past due</span></div>";
+    }).join("") : '<p class="empty">No late access removals. This is what an auditor wants to see.</p>';
+
+    renderBoard(s, now);
+    persist();
+  }
+
+  function renderBoard(s, now) {
+    var ft = $("fType").value, onlyOpen = $("fOpen").checked;
+    var list = s.reviews.filter(function (rv) { return (!ft || rv.req.type === ft) && (!onlyOpen || !rv.finished); });
+    list.sort(function (a, b) {
+      var rank = { overdue: 0, open: 1, "closed-late": 2, closed: 3 };
+      return rank[a.overall] - rank[b.overall] || Date.parse(a.req.effective) - Date.parse(b.req.effective);
+    });
+    var board = $("board");
+    board.textContent = "";
+    if (!list.length) { board.innerHTML = '<p class="empty">No requests match.</p>'; return; }
+    list.forEach(function (rv) {
+      var r = rv.req, d = document.createElement("details");
+      d.className = "req";
+      if (openIds[r.id]) d.open = true;
+      var done = rv.tasks.filter(function (t) { return t.done != null; }).length;
+      d.innerHTML = '<summary><span class="who"><strong>' + L.esc(r.name) + "</strong><span>" + L.esc(r.dept || "") + '</span></span><span class="type">' + r.type +
+        '</span><span class="when">' + fmtDate(r.effective) + "</span><span>" + pill(OVERALL[rv.overall]) + '</span><span class="prog">' + done + "/" + rv.tasks.length + "</span></summary>";
+      var ul = document.createElement("ul");
+      ul.className = "tasks";
+      rv.tasks.forEach(function (t) {
+        var li = document.createElement("li");
+        var id = "t-" + r.id + "-" + t.def.id;
+        var extra = t.status === "late" || t.status === "overdue" ? " " + hours(t.lateBy) : "";
+        li.innerHTML = '<input type="checkbox" id="' + L.esc(id) + '"' + (t.done != null ? " checked" : "") + '><label for="' + L.esc(id) + '">' + L.esc(t.def.task) +
+          (t.def.critical ? ' <span class="pill bad">Access</span>' : "") + '</label><span class="owner">' + t.def.owner + '</span><span class="due">' +
+          (t.done != null ? "Done " + fmt(t.done) : "Due " + fmt(t.due)) + "</span><span>" + pill(STATUS[t.status]) + extra + "</span>";
+        li.querySelector("input").addEventListener("change", function (e) {
+          if (!r.done) r.done = {};
+          if (e.target.checked) r.done[t.def.id] = new Date().toISOString(); else delete r.done[t.def.id];
+          openIds[r.id] = true;
+          update();
+        });
+        ul.appendChild(li);
+      });
+      d.appendChild(ul);
+      var act = document.createElement("div");
+      act.className = "req-actions";
+      act.innerHTML = '<button type="button" class="btn small ghost">Remove request</button>';
+      act.querySelector("button").addEventListener("click", function () {
+        reqs = reqs.filter(function (x) { return x !== r; });
+        update();
+      });
+      d.appendChild(act);
+      d.addEventListener("toggle", function () { openIds[r.id] = d.open; });
+      board.appendChild(d);
+    });
+  }
+
+  function setDateLabel() {
+    $("rDateLabel").textContent = { Joiner: "Start date", Mover: "Move date", Leaver: "Last day" }[$("rType").value];
+    $("rTime").value = $("rType").value === "Leaver" ? "17:00" : "09:00";
+  }
+
+  var today = new Date();
+  today.setDate(today.getDate() + 7);
+  $("rDate").value = today.getFullYear() + "-" + String(today.getMonth() + 1).padStart(2, "0") + "-" + String(today.getDate()).padStart(2, "0");
+  $("rType").addEventListener("change", setDateLabel);
+  $("newReq").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = $("rName").value.trim();
+    var when = new Date($("rDate").value + "T" + ($("rTime").value || "09:00"));
+    if (!name || isNaN(when.getTime())) { $("formStatus").textContent = "Enter a name and a date."; return; }
+    var r = { id: "r-" + Date.now().toString(36), name: name.slice(0, 60), dept: $("rDept").value.trim().slice(0, 40), type: $("rType").value, effective: when.toISOString(), done: {} };
+    reqs.push(r);
+    openIds[r.id] = true;
+    $("rName").value = "";
+    $("formStatus").textContent = r.type + " request added for " + r.name + ".";
+    update();
+  });
+  $("fType").addEventListener("change", update);
+  $("fOpen").addEventListener("change", update);
+  $("resetDemo").addEventListener("click", function () { reqs = J.demo(Date.now()); openIds = {}; update(); $("status").textContent = "Demo board restored."; });
+  $("exportCsv").addEventListener("click", function () {
+    var now = Date.now(), rows = [["Person", "Department", "Type", "Effective", "Task", "Owner", "Access removal", "Due", "Done", "Status", "Hours late"]];
+    reqs.forEach(function (r) {
+      J.review(r, now).tasks.forEach(function (t) {
+        rows.push([r.name, r.dept || "", r.type, r.effective, t.def.task, t.def.owner, t.def.critical ? "Yes" : "No", new Date(t.due).toISOString(),
+          t.done ? new Date(t.done).toISOString() : "", t.status, t.lateBy ? Math.round(t.lateBy * 10) / 10 : 0]);
+      });
+    });
+    L.csv("jml-audit-log.csv", rows);
+    $("status").textContent = "Audit log downloaded.";
+  });
+
+  L.navToggle();
+  renderRules();
+  update();
+  setInterval(update, 60000);
+})();

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Joiner, Mover, Leaver Tracker · Onboarding and offboarding SLAs | Bennett Wells</title>
+<meta name="description" content="Track onboarding, role changes and offboarding against due times. See who was ready on day one, which tasks are overdue, and which late access removals would show up in an audit.">
+<link rel="canonical" href="https://bennettwells.net/jml-tracker/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bennett Wells">
+<meta property="og:title" content="Joiner, Mover, Leaver Tracker">
+<meta property="og:description" content="Onboarding and offboarding checklists with due times, day-one readiness and audit findings for late access removal.">
+<meta property="og:url" content="https://bennettwells.net/jml-tracker/">
+<meta property="og:image" content="https://bennettwells.net/og-image.png">
+<link rel="icon" href="/jml-tracker/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/it-lab/lab.css">
+<link rel="stylesheet" href="/jml-tracker/app.css">
+</head>
+<body>
+<a class="skip" href="#verdict">Skip to the result</a>
+
+<nav class="navbar scrolled" id="navbar">
+<a href="/" class="nav-logo">BW</a>
+<div class="nav-links" id="navLinks">
+<a href="/#about">About</a>
+<a href="/#expertise">Expertise</a>
+<a href="/#projects">Work</a>
+<a href="/projects">Lab</a>
+<a href="/#contact">Contact</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+<span></span><span></span><span></span>
+</button>
+</nav>
+
+<header class="lab-hero">
+<div class="lab-hero-bg"></div>
+<div class="lab-hero-grid"></div>
+<div class="lab-hero-inner">
+<a href="/projects" class="back-link">Back to the Lab</a>
+<p class="hero-eyebrow">Lab · IT Operations</p>
+<h1>Joiner, Mover, Leaver Tracker</h1>
+<p class="dek">New hires should have a working laptop on day one, and people who leave should lose access within the hour. Track each request against a checklist with due times, see day-one readiness, and catch the late access removals an auditor would find.</p>
+</div>
+</header>
+
+<main class="lab">
+<div class="layout">
+<div>
+<form id="newReq" class="panel" autocomplete="off">
+<h2>New request</h2>
+<p class="lead">The board starts with fictional demo people. Requests are saved in this browser only.</p>
+<div class="field"><label for="rName">Person</label><input id="rName" type="text" maxlength="60" required placeholder="First and last name"></div>
+<div class="field-row">
+<div class="field"><label for="rType">Type</label><select id="rType"><option>Joiner</option><option>Mover</option><option>Leaver</option></select></div>
+<div class="field"><label for="rDept">Department</label><input id="rDept" type="text" maxlength="40" placeholder="Finance"></div>
+</div>
+<div class="field-row">
+<div class="field"><label for="rDate" id="rDateLabel">Start date</label><input id="rDate" type="date" required></div>
+<div class="field"><label for="rTime">Time</label><input id="rTime" type="time" value="09:00" required></div>
+</div>
+<div class="btn-row"><button type="submit" class="btn">Add to the board</button></div>
+<p class="status" id="formStatus" role="status"></p>
+</form>
+
+<div class="panel spaced">
+<h2>Checklist rules</h2>
+<p class="lead">Due times count from the start, move or last-day time. Tasks marked <span class="pill bad">Access</span> remove access; late ones are audit findings.</p>
+<div id="rules"></div>
+</div>
+</div>
+
+<section class="output" aria-live="polite">
+<div class="verdict" id="verdict">
+<p class="eyebrow">The board today</p>
+<h2 id="verdictHead">-</h2>
+<p id="verdictText"></p>
+</div>
+<div class="stats" id="stats"></div>
+
+<div class="card">
+<h3>Tasks by request type</h3>
+<svg class="chart" id="typeChart" role="img" aria-label="Tasks by request type and status"></svg>
+<div class="legend" id="typeLegend"></div>
+</div>
+
+<div class="card" id="findingsCard">
+<h3>Audit findings</h3>
+<div id="findings"></div>
+</div>
+
+<div class="card">
+<div class="board-head">
+<h3>Requests</h3>
+<div class="filters">
+<label for="fType" class="sr-only">Show type</label>
+<select id="fType"><option value="">All types</option><option>Joiner</option><option>Mover</option><option>Leaver</option></select>
+<label class="check"><input type="checkbox" id="fOpen"> Open only</label>
+</div>
+</div>
+<div id="board"></div>
+<div class="btn-row">
+<button type="button" class="btn small ghost" id="exportCsv">Download the audit log (CSV)</button>
+<button type="button" class="btn small ghost" id="resetDemo">Reset to demo board</button>
+</div>
+<p class="status" id="status" role="status"></p>
+</div>
+</section>
+</div>
+
+<div class="layout wide">
+<details class="card method">
+<summary>How it works</summary>
+<div class="method-body">
+<ul>
+<li>Each request gets the checklist for its type. Every task has an owner (HR, the manager or IT) and a due time in hours before or after the effective time.</li>
+<li>Tick a task to mark it done now. Done by its due time is on time; after is late. Not done and past due is overdue.</li>
+<li>Ready on day one means every joiner task due before the start time was done by then.</li>
+<li>Late or overdue access removal (old role access, disabled sign-in, MFA methods, apps outside SSO) is listed as an audit finding, the kind SOC 2 and HIPAA access reviews look for.</li>
+</ul>
+<p>Due times use clock hours, not business hours. In a real shop the triggers come from the HR system and the tasks run in the ITSM tool; this board shows the measures worth reporting.</p>
+</div>
+</details>
+</div>
+</main>
+
+<footer>
+<div class="footer-inner">
+<span class="footer-logo">Bennett Wells</span>
+<span>&#169; 2026</span>
+</div>
+</footer>
+
+<script src="/it-lab/lab.js"></script>
+<script src="/jml-tracker/calc.js"></script>
+<script src="/jml-tracker/app.js"></script>
+</body>
+</html>
