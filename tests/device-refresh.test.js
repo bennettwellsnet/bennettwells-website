@@ -109,3 +109,25 @@ test("Jamf export uses PO date and warranty expiration", () => {
   assert.equal(out.fleet[0].warranty, 3);
   assert.equal(out.dateColumn, "PO Date");
 });
+
+test("resale credits retired devices at their original price", () => {
+  const p = D.plan([row({ year: 2023, count: 10, cost: 1000 })], Object.assign({}, base, { resale: 0.1 }));
+  assert.equal(p.years[0].credit, 1000);
+  assert.equal(p.years[0].net, 9000);
+  assert.equal(p.net, p.total - p.credits);
+});
+
+test("longer cycles cost less in the window and leave more out of warranty", () => {
+  const c = D.compareCycles(D.DEMO, base, [-1, 0, 1]);
+  assert.equal(c.length, 3);
+  assert.ok(c[0].total > c[2].total);
+  assert.ok(c[2].lastOow >= c[0].lastOow);
+});
+
+test("lease vs buy compares yearly cost per device", () => {
+  const r = D.leaseVsBuy([row({ cost: 1200, cycle: 4, count: 10 })], { resale: 0, leaseRate: 0.03, labor: 0 });
+  assert.equal(r.length, 1);
+  assert.equal(r[0].buyYear, 300);
+  assert.ok(Math.abs(r[0].leaseYear - 432) < 1e-9);
+  assert.equal(r[0].cheaper, "Buy");
+});
