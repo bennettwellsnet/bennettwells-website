@@ -50,3 +50,26 @@ test("demo plan is sensible", () => {
   assert.equal(p.gap, p.fteHire - 4);
   assert.ok(S.curve(S.DEMO).length > 0);
 });
+
+test("hourly need follows the profile and the shift plan covers it", () => {
+  const h = S.hourly(S.DEMO);
+  assert.equal(h.need.length, 10);
+  h.need.forEach((x, i) => assert.ok(h.cover[i] >= x.need));
+  const peak = h.need.reduce((a, b) => (b.need > a.need ? b : a));
+  assert.ok(peak.hour >= 8 && peak.hour <= 11); // morning peak
+  assert.ok(h.perDay >= peak.need);
+  assert.ok(h.fteForShifts >= h.perDay);
+});
+
+test("deflection lowers the head count", () => {
+  const a = S.plan(S.DEMO), b = S.plan(Object.assign({}, S.DEMO, { deflect: 30 }));
+  assert.ok(b.fte < a.fte);
+  assert.ok(b.contacts < a.contacts);
+});
+
+test("a flat profile has a lower peak than the morning profile", () => {
+  const f = S.profile(S.clean(Object.assign({}, S.DEMO, { profile: "flat" })));
+  const m = S.profile(S.clean(S.DEMO));
+  assert.ok(Math.max(...f) < Math.max(...m));
+  assert.ok(Math.abs(f.reduce((a, b) => a + b) - 1) < 1e-9);
+});

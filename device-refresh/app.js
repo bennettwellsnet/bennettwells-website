@@ -147,6 +147,7 @@
         { name: "Under warranty", color: "#10b981", values: ages.map(function (a) { return a.covered; }) },
         { name: "Warranty expired", color: "#ef4444", values: ages.map(function (a) { return a.expired; }) }
       ],
+      integer: true,
       format: function (v) { return L.num(Math.round(v)); },
       height: 220
     });

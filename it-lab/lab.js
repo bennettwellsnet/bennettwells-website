@@ -81,6 +81,7 @@
     });
     var lineMax = opts.line ? Math.max.apply(null, opts.line.values.concat([0])) : 0;
     var max = niceMax(Math.max.apply(null, totals.concat([lineMax, 0])));
+    if (opts.integer) max = Math.max(4, Math.ceil(max / 4) * 4);
     var fmt = opts.format || moneyShort;
     var plotH = H - padT - padB, plotW = W - padL - padR;
     for (var g = 0; g <= 4; g++) {

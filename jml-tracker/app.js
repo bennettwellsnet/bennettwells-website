@@ -82,6 +82,7 @@
     L.barChart($("typeChart"), {
       labels: J.TYPES.map(function (t) { return t + "s (" + s.byType[t].requests + ")"; }),
       series: series.map(function (se) { return { name: se.name, color: se.color, values: J.TYPES.map(function (t) { return s.byType[t][se.key]; }) }; }),
+      integer: true,
       format: function (v) { return String(Math.round(v)); },
       height: 220
     });

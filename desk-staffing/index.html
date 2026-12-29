@@ -92,8 +92,14 @@
 <div class="field"><label for="hours">Hours per day</label><input id="hours" type="number" min="1" max="24" step="1"></div>
 </div>
 <div class="field-row">
-<div class="field"><label for="peakShare">Busiest hour (% of a day)</label><input id="peakShare" type="number" min="1" max="100" step="1"></div>
+<div class="field"><label for="open">Desk opens (hour, 0 to 23)</label><input id="open" type="number" min="0" max="23" step="1"></div>
 <div class="field"><label for="shrinkage">Shrinkage (%)</label><input id="shrinkage" type="number" min="0" max="80" step="1"></div>
+</div>
+<div class="field"><label for="profile">When contacts arrive</label>
+<select id="profile"><option value="morning">Morning peak (typical IT desk)</option><option value="flat">Even through the day</option><option value="custom">My own hourly split</option></select></div>
+<div id="customWrap" hidden>
+<p class="hint">Share of a day's contacts in each hour. They do not need to add up to 100; the calculator scales them.</p>
+<div class="hour-grid" id="customGrid"></div>
 </div>
 <div class="field-row">
 <div class="field"><label for="fteHours">Hours per FTE per week</label><input id="fteHours" type="number" min="1" max="80" step="1"></div>
@@ -101,6 +107,12 @@
 </div>
 <div class="field"><label for="salary">Loaded cost per tech per year ($)</label><input id="salary" type="number" min="0" max="10000000" step="1000"></div>
 <p class="hint">Shrinkage is time paid but not on the desk: PTO, sick days, meetings, training and projects. 25% to 35% is typical.</p>
+</fieldset>
+
+<fieldset>
+<legend>Self-service and automation</legend>
+<div class="field"><label for="deflect">Contacts deflected (%)</label><input id="deflect" type="number" min="0" max="90" step="1"></div>
+<p class="hint">Password reset, a knowledge base and automated requests take work off the desk. 10% to 25% is a realistic first goal.</p>
 </fieldset>
 <div class="btn-row"><button type="button" class="btn small ghost" id="resetDemo">Reset to demo desk</button></div>
 </form>
@@ -119,6 +131,19 @@
 <div class="legend" id="slLegend"></div>
 <p class="note" id="slNote"></p>
 </div>
+<div class="card">
+<h3>Techs needed by hour</h3>
+<svg class="chart" id="hourChart" role="img" aria-label="Technicians needed each hour of an average day, with the shift plan's coverage"></svg>
+<div class="legend" id="hourLegend"></div>
+<div class="table-wrap">
+<table class="grid" id="shiftTable">
+<thead><tr><th>Shift</th><th class="num">People on it each day</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="note" id="shiftNote"></p>
+</div>
+
 <div class="card">
 <h3>Where the time goes</h3>
 <div class="table-wrap">

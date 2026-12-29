@@ -10,7 +10,7 @@
   "use strict";
 
   var DEMO = {
-    days: 5, hours: 10, peakShare: 16, shrinkage: 30, fteHours: 40, current: 4, salary: 85000,
+    days: 5, hours: 10, open: 8, peakShare: 16, shrinkage: 30, fteHours: 40, current: 4, salary: 85000, deflect: 0, profile: "morning", custom: [],
     phone: { volume: 150, aht: 9, slPct: 80, slSec: 60 },
     chat: { volume: 200, aht: 12, slPct: 80, slSec: 120, concurrency: 2 },
     tickets: { volume: 300, aht: 12 }
@@ -54,6 +54,10 @@
       days: n(s.days, 1, 7, 5), hours: n(s.hours, 1, 24, 10), peakShare: n(s.peakShare, 1, 100, 15),
       shrinkage: n(s.shrinkage, 0, 80, 30), fteHours: n(s.fteHours, 1, 80, 40), current: n(s.current, 0, 10000, 0),
       salary: n(s.salary, 0, 1e7, 0),
+      open: Math.round(n(s.open, 0, 23, 8)),
+      deflect: n(s.deflect, 0, 90, 0),
+      profile: ["morning", "flat", "custom"].indexOf(s.profile) >= 0 ? s.profile : "morning",
+      custom: Array.isArray(s.custom) ? s.custom.map(function (v) { return n(v, 0, 100, 0); }).slice(0, 24) : [],
       phone: { volume: n(p.volume, 0, 1e6, 0), aht: n(p.aht, 0.5, 600, 8), slPct: n(p.slPct, 1, 99.9, 80), slSec: n(p.slSec, 1, 3600, 60) },
       chat: { volume: n(c.volume, 0, 1e6, 0), aht: n(c.aht, 0.5, 600, 10), slPct: n(c.slPct, 1, 99.9, 80), slSec: n(c.slSec, 1, 3600, 120), concurrency: n(c.concurrency, 1, 6, 2) },
       tickets: { volume: n(t.volume, 0, 1e6, 0), aht: n(t.aht, 0.5, 1200, 15) }
@@ -79,8 +83,29 @@
     };
   }
 
+  // Share of a day's contacts in each open hour. Morning peak follows a typical internal IT desk.
+  var MORNING = { 6: 2, 7: 5, 8: 12, 9: 15, 10: 13, 11: 11, 12: 8, 13: 9, 14: 10, 15: 9, 16: 8, 17: 5, 18: 3, 19: 2 };
+  function profile(s) {
+    var w = [];
+    for (var h = 0; h < s.hours; h++) {
+      var hr = (s.open + h) % 24;
+      w.push(s.profile === "flat" ? 1 : s.profile === "custom" ? (s.custom[h] != null ? s.custom[h] : 0) : (MORNING[hr] || 1.5));
+    }
+    var sum = w.reduce(function (a, b) { return a + b; }, 0);
+    if (sum <= 0) { w = w.map(function () { return 1; }); sum = w.length; }
+    return w.map(function (v) { return v / sum; });
+  }
+
+  function deflected(s) {
+    var f = 1 - s.deflect / 100;
+    var o = JSON.parse(JSON.stringify(s));
+    o.phone.volume *= f; o.chat.volume *= f; o.tickets.volume *= f;
+    return o;
+  }
+
   function plan(s0) {
-    var s = clean(s0);
+    var s = deflected(clean(s0));
+    s.peakShare = Math.max.apply(null, profile(s)) * 100;
     var weekHours = s.days * s.hours;
     var peakOf = function (v) { return (v / s.days) * s.peakShare / 100; };
     var avgOf = function (v) { return v / weekHours; };
@@ -124,7 +149,36 @@
     return out;
   }
 
-  var api = { DEMO: DEMO, erlangC: erlangC, serviceLevel: serviceLevel, agentsFor: agentsFor, clean: clean, plan: plan, curve: curve };
+
+  /* Techs needed in each open hour of an average day, and an 8-hour-style shift plan that covers it. */
+  function hourly(s0) {
+    var s = deflected(clean(s0));
+    var w = profile(s), weekHours = s.days * s.hours;
+    var At = weekHours ? (s.tickets.volume * s.tickets.aht / 60) / weekHours : 0;
+    var need = w.map(function (share, h) {
+      var pool = livePool(s, (s.phone.volume / s.days) * share, (s.chat.volume / s.days) * share);
+      return { hour: (s.open + h) % 24, share: share, live: pool.agents, need: Math.max(pool.agents, Math.ceil((pool.erlangs + At) / 0.85 - 1e-9)) };
+    });
+    // Greedy shift plan: shift length = FTE hours per day, capped by opening hours.
+    var len = Math.max(1, Math.min(s.hours, Math.round(s.fteHours / Math.min(5, s.days))));
+    var cover = need.map(function () { return 0; }), starts = {};
+    for (var h = 0; h < need.length; h++) {
+      while (cover[h] < need[h].need) {
+        var st = Math.min(h, s.hours - len);
+        starts[st] = (starts[st] || 0) + 1;
+        for (var k = st; k < st + len; k++) cover[k]++;
+      }
+    }
+    var shifts = Object.keys(starts).map(Number).sort(function (a, b) { return a - b; }).map(function (st) {
+      return { start: (s.open + st) % 24, end: (s.open + st + len) % 24, people: starts[st] };
+    });
+    var perDay = shifts.reduce(function (a, x) { return a + x.people; }, 0);
+    var daysPerFte = Math.min(5, s.days);
+    var fteForShifts = perDay * (s.days / daysPerFte) / (1 - s.shrinkage / 100);
+    return { need: need, cover: cover, shifts: shifts, shiftLength: len, perDay: perDay, fteForShifts: Math.round(fteForShifts * 10) / 10 };
+  }
+
+  var api = { hourly: hourly, profile: profile, DEMO: DEMO, erlangC: erlangC, serviceLevel: serviceLevel, agentsFor: agentsFor, clean: clean, plan: plan, curve: curve };
   root.DeskStaffing = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
