@@ -344,3 +344,12 @@ table.grid tfoot td { font-weight: 700; background: #f8fafc; }
 }
 
 [hidden] { display: none !important; }
+
+.steps { margin: 0 0 12px 18px; color: #475569; font-size: 0.86rem; line-height: 1.6; }
+.import-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.import-row .check { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 0.85rem; font-weight: 400; }
+label.btn { margin: 0; }
+input[type="file"].sr-only:focus-visible + * , label.btn:focus-within { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+select.inline { width: auto; }
+.inline-field { max-width: 360px; }

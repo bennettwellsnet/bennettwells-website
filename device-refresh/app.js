@@ -166,6 +166,40 @@
     $("status").textContent = "Plan downloaded.";
   });
 
+  $("csvFile").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    if (f.size > 20 * 1024 * 1024) { $("importStatus").textContent = "That file is over 20 MB. Export fewer columns and try again."; return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var C = window.LabCsv, r = C.records(String(reader.result));
+      var out = D.fromInventory(r.records, r.headers, C);
+      if (!out.dateColumn) { $("importStatus").textContent = "No purchase or enrollment date column found. Headers seen: " + r.headers.slice(0, 8).join(", ") + "."; return; }
+      if (!out.used) { $("importStatus").textContent = "No laptops or desktops with a usable date were found in " + f.name + "."; return; }
+      var mode = document.querySelector('input[name="importMode"]:checked').value;
+      fleet = mode === "add" ? fleet.concat(out.fleet) : out.fleet;
+      renderFleet();
+      update();
+      var skip = [];
+      if (out.skipped.mobile) skip.push(out.skipped.mobile + " phones or tablets");
+      if (out.skipped.noDate) skip.push(out.skipped.noDate + " without a date");
+      $("importStatus").textContent = "Imported " + L.num(out.used) + " devices into " + out.fleet.length + " groups using the “" + out.dateColumn + "” column" +
+        (skip.length ? ". Skipped " + skip.join(" and ") : "") + ". Check the unit costs in the table above.";
+    };
+    reader.onerror = function () { $("importStatus").textContent = "Could not read that file."; };
+    reader.readAsText(f);
+    this.value = "";
+  });
+  $("sampleCsv").addEventListener("click", function () {
+    var rows = [["Device name", "Enrolled date", "OS", "OS version", "Model", "Serial number"]];
+    var models = [["Windows", "Latitude 5440"], ["Windows", "OptiPlex 7010"], ["macOS", "MacBook Pro (14-inch)"], ["macOS", "MacBook Air (M3)"]];
+    for (var i = 0; i < 40; i++) {
+      var m = models[i % 4], y = 2021 + (i % 5);
+      rows.push(["DEV-" + (100 + i), y + "-0" + (1 + (i % 9)) + "-15", m[0], m[0] === "Windows" ? "10.0.22631" : "14.5", m[1], "SN" + (5000 + i)]);
+    }
+    L.csv("sample-intune-export.csv", rows);
+  });
+
   L.navToggle();
   renderFleet();
   update();

@@ -132,6 +132,25 @@
 <p class="status" id="status" role="status"></p>
 </div>
 
+<div class="card" id="importCard">
+<h2>Import from Intune or Jamf</h2>
+<p class="lead">Load a device export and the fleet is grouped by type and year for you. The file is read in your browser and never uploaded.</p>
+<ul class="steps">
+<li><strong>Intune:</strong> Devices, All devices, filter to Windows and macOS, then Export. Uses the enrolled date.</li>
+<li><strong>Jamf Pro:</strong> Computers, Search Inventory, add Model, Operating System, PO Date and Warranty Expiration as columns, then export as CSV.</li>
+<li><strong>Anything else:</strong> a CSV with a model, an operating system and a purchase or enrollment date column.</li>
+</ul>
+<div class="import-row">
+<label class="btn small" for="csvFile">Choose a CSV file</label>
+<input type="file" id="csvFile" accept=".csv,text/csv" class="sr-only">
+<label class="check"><input type="radio" name="importMode" value="replace" checked> Replace the fleet</label>
+<label class="check"><input type="radio" name="importMode" value="add"> Add to the fleet</label>
+<button type="button" class="btn small ghost" id="sampleCsv">Download a sample file</button>
+</div>
+<p class="note">Phones and tablets are left out. Unit costs and cycles start at typical values (Windows laptop $1,300 for 4 years, MacBook $2,000 for 4, desktop $950 for 5); adjust them in the table.</p>
+<p class="status" id="importStatus" role="status"></p>
+</div>
+
 <details class="card method">
 <summary>How the math works</summary>
 <div class="method-body">
@@ -155,6 +174,7 @@
 </footer>
 
 <script src="/it-lab/lab.js"></script>
+<script src="/it-lab/csv.js"></script>
 <script src="/device-refresh/calc.js"></script>
 <script src="/device-refresh/app.js"></script>
 </body>
