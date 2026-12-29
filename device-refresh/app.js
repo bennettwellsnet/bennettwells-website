@@ -6,7 +6,8 @@
   var COLORS = { "Windows laptop": "#1a3560", "Mac laptop": "#c9a84c", "Desktop": "#64748b", "Other": "#0f766e" };
 
   var $ = function (id) { return document.getElementById(id); };
-  var saved = L.load(KEY, null);
+  var shared = L.readShared();
+  var saved = shared || L.load(KEY, null);
   var fleet = saved && Array.isArray(saved.fleet) ? saved.fleet.map(D.clean) : D.DEMO.map(D.clean);
   var inputs = ["start", "years", "inflation", "labor", "cap"];
   if (saved && saved.settings) inputs.forEach(function (k) { if (saved.settings[k] != null) $(k).value = saved.settings[k]; });
@@ -201,6 +202,8 @@
   });
 
   L.navToggle();
+  L.sharedBanner($("shareBanner"), !!shared);
+  L.toolbar($("shareBar"), function () { var s = {}; inputs.forEach(function (k) { s[k] = $(k).value; }); return { fleet: fleet, settings: s }; });
   renderFleet();
   update();
 })();

@@ -46,6 +46,7 @@
 </header>
 
 <main class="lab">
+<p class="share-banner" id="shareBanner" hidden></p>
 <div class="layout">
 <form id="settings" class="panel" autocomplete="off">
 <h2>The rules</h2>
@@ -67,6 +68,7 @@
 </form>
 
 <section class="output" aria-live="polite">
+<div id="shareBar"></div>
 <div class="verdict" id="verdict">
 <p class="eyebrow">The savings</p>
 <h2 id="verdictHead">-</h2>
@@ -108,7 +110,7 @@
 <p class="status" id="status" role="status"></p>
 </div>
 
-<div class="card" id="importCard">
+<div class="card no-print" id="importCard">
 <h2>Import the usage report</h2>
 <p class="lead">Load the Microsoft 365 active users report and the assigned and active counts fill in for you, with a list of who to reclaim. The file is read in your browser and never uploaded.</p>
 <ul class="steps">
@@ -128,7 +130,7 @@
 <p class="status" id="importStatus" role="status"></p>
 </div>
 
-<div class="card" id="reclaimCard" hidden>
+<div class="card no-print" id="reclaimCard" hidden>
 <h2>Who to reclaim</h2>
 <p class="lead" id="reclaimLead"></p>
 <div class="field inline-field"><label for="reclaimSku">License</label><select id="reclaimSku"></select></div>
