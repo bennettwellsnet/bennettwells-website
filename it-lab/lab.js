@@ -79,7 +79,7 @@
     var totals = opts.labels.map(function (_, i) {
       return opts.series.reduce(function (s, se) { return s + Math.max(0, se.values[i] || 0); }, 0);
     });
-    var lineMax = opts.line ? Math.max.apply(null, opts.line.values.concat([0])) : 0;
+    var lineMax = opts.line ? Math.max.apply(null, opts.line.values.filter(function (v) { return v != null && isFinite(v); }).concat([0])) : 0;
     var max = niceMax(Math.max.apply(null, totals.concat([lineMax, 0])));
     if (opts.integer) max = Math.max(4, Math.ceil(max / 4) * 4);
     var fmt = opts.format || moneyShort;
@@ -108,8 +108,10 @@
       svg.appendChild(el("text", { x: x + bw / 2, y: H - 10, "text-anchor": "middle" }, opts.labels[i]));
     }
     if (opts.line) {
-      var pts = opts.line.values.map(function (v, j) {
-        return (padL + slot * j + slot / 2) + "," + (padT + plotH - (plotH * Math.max(0, v)) / max);
+      var pts = [];
+      opts.line.values.forEach(function (v, j) {
+        if (v == null || !isFinite(v)) return; // gaps stay gaps
+        pts.push((padL + slot * j + slot / 2) + "," + (padT + plotH - (plotH * Math.max(0, v)) / max));
       });
       svg.appendChild(el("polyline", { points: pts.join(" "), fill: "none", stroke: opts.line.color, "stroke-width": 2, "stroke-dasharray": "5 4" }));
     }

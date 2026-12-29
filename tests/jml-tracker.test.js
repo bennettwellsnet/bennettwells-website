@@ -49,3 +49,30 @@ test("demo board has a mix of states and findings", () => {
   assert.ok(s.onTimeRate > 0 && s.onTimeRate < 1);
   assert.ok(s.readyOnDayOne > 0 && s.readyOnDayOne < 1);
 });
+
+test("custom checklists drive the review", () => {
+  const tpls = J.cleanTemplates({ Leaver: [{ id: "x-1", task: "Revoke badge", owner: "Facilities", offset: 2, critical: true }] });
+  assert.equal(tpls.Leaver.length, 1);
+  assert.equal(tpls.Joiner.length, J.TEMPLATES.Joiner.length); // defaults kept
+  const rv = J.review({ type: "Leaver", effective: eff, done: {} }, effMs + 3 * H, tpls);
+  assert.equal(rv.tasks.length, 1);
+  assert.equal(rv.overdue, 1);
+  assert.equal(rv.critical.length, 1);
+});
+
+test("cleanTemplates repairs bad input", () => {
+  const t = J.cleanTemplates({ Joiner: [{ task: "Do it", owner: "Wizard", offset: "abc" }, { task: "" }] });
+  assert.equal(t.Joiner.length, 1);
+  assert.equal(t.Joiner[0].owner, "IT");
+  assert.equal(t.Joiner[0].offset, 0);
+  assert.ok(t.Joiner[0].id);
+});
+
+test("trend covers six months and improves in the demo", () => {
+  const now = Date.parse("2027-01-15T12:00:00Z");
+  const s = J.summarize(J.demo(now), now);
+  assert.equal(s.trend.length, 6);
+  const rates = s.trend.filter((m) => m.onTimeRate != null).map((m) => m.onTimeRate);
+  assert.ok(rates.length >= 5);
+  assert.ok(rates[rates.length - 2] >= rates[0]);
+});
