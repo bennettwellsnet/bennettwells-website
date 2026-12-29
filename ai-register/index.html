@@ -101,6 +101,33 @@
 </div>
 <p class="status" id="status" role="status"></p>
 </div>
+
+<div class="card">
+<h3>Questions for the vendor</h3>
+<p class="lead">Built from the tool's gaps, plus the questions every AI vendor should answer. Send it before approving the tool.</p>
+<div class="field inline-field"><label for="qTool">Tool</label><select id="qTool"></select></div>
+<textarea id="qText" class="doc" rows="12" readonly aria-label="Vendor questions"></textarea>
+<div class="btn-row"><button type="button" class="btn small ghost" id="qCopy">Copy</button><button type="button" class="btn small ghost" id="qDownload">Download (.txt)</button><span class="share-msg" id="qStatus" role="status"></span></div>
+</div>
+
+<div class="card">
+<h3>Acceptable use policy</h3>
+<p class="lead">A plain-language draft from the register: what is approved, for which data, and the rules for everyone. Review it with HR and legal before publishing.</p>
+<div class="field inline-field"><label for="orgName">Organization name</label><input id="orgName" type="text" maxlength="60" placeholder="our company"></div>
+<textarea id="policyText" class="doc" rows="16" readonly aria-label="Acceptable use policy draft"></textarea>
+<div class="btn-row"><button type="button" class="btn small ghost" id="pCopy">Copy</button><button type="button" class="btn small ghost" id="pDownload">Download (.md)</button><span class="share-msg" id="pStatus" role="status"></span></div>
+</div>
+
+<div class="card">
+<h3>Framework mapping</h3>
+<p class="lead">Where each control fits in the NIST AI Risk Management Framework and the ISO/IEC 42001 Annex A areas. A suggested starting point for your own control mapping, not an official crosswalk.</p>
+<div class="table-wrap">
+<table class="grid" id="mapTable">
+<thead><tr><th>Control</th><th>NIST AI RMF</th><th>ISO/IEC 42001</th><th class="num">Tools missing it</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
 </section>
 </div>
 
