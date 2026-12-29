@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Service Desk Staffing Calculator · Erlang C for IT support | Bennett Wells</title>
+<meta name="description" content="Size an IT service desk from calls, chats and tickets. Erlang C for phone and chat service levels, workload for tickets, shrinkage, and the FTEs you need to hire.">
+<link rel="canonical" href="https://bennettwells.net/desk-staffing/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bennett Wells">
+<meta property="og:title" content="Service Desk Staffing Calculator">
+<meta property="og:description" content="How many technicians a service desk needs to hit its SLAs, and where coverage gets thin.">
+<meta property="og:url" content="https://bennettwells.net/desk-staffing/">
+<meta property="og:image" content="https://bennettwells.net/og-image.png">
+<link rel="icon" href="/desk-staffing/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/it-lab/lab.css">
+</head>
+<body>
+<a class="skip" href="#verdict">Skip to the result</a>
+
+<nav class="navbar scrolled" id="navbar">
+<a href="/" class="nav-logo">BW</a>
+<div class="nav-links" id="navLinks">
+<a href="/#about">About</a>
+<a href="/#expertise">Expertise</a>
+<a href="/#projects">Work</a>
+<a href="/projects">Lab</a>
+<a href="/#contact">Contact</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+<span></span><span></span><span></span>
+</button>
+</nav>
+
+<header class="lab-hero">
+<div class="lab-hero-bg"></div>
+<div class="lab-hero-grid"></div>
+<div class="lab-hero-inner">
+<a href="/projects" class="back-link">Back to the Lab</a>
+<p class="hero-eyebrow">Lab · IT Operations</p>
+<h1>Service Desk Staffing Calculator</h1>
+<p class="dek">How many technicians does the desk really need? Enter calls, chats and tickets with their handle times and SLA targets. The calculator sizes the live channels with Erlang C, adds ticket workload, allows for shrinkage, and shows the head count to hit your service levels.</p>
+</div>
+</header>
+
+<main class="lab">
+<div class="layout">
+<form id="settings" class="panel" autocomplete="off">
+<h2>The desk</h2>
+<p class="lead">Demo numbers for an internal IT desk supporting about 1,000 users. Everything stays in this browser.</p>
+
+<fieldset>
+<legend>Phone</legend>
+<div class="field-row">
+<div class="field"><label for="phone.volume">Calls per week</label><input id="phone.volume" type="number" min="0" max="1000000" step="10"></div>
+<div class="field"><label for="phone.aht">Handle time (min)</label><input id="phone.aht" type="number" min="0.5" max="600" step="0.5"></div>
+</div>
+<div class="field-row">
+<div class="field"><label for="phone.slPct">Answer % target</label><input id="phone.slPct" type="number" min="1" max="99.9" step="1"></div>
+<div class="field"><label for="phone.slSec">within (seconds)</label><input id="phone.slSec" type="number" min="1" max="3600" step="5"></div>
+</div>
+</fieldset>
+
+<fieldset>
+<legend>Chat</legend>
+<div class="field-row">
+<div class="field"><label for="chat.volume">Chats per week</label><input id="chat.volume" type="number" min="0" max="1000000" step="10"></div>
+<div class="field"><label for="chat.aht">Handle time (min)</label><input id="chat.aht" type="number" min="0.5" max="600" step="0.5"></div>
+</div>
+<div class="field-row">
+<div class="field"><label for="chat.slPct">Answer % target</label><input id="chat.slPct" type="number" min="1" max="99.9" step="1"></div>
+<div class="field"><label for="chat.slSec">within (seconds)</label><input id="chat.slSec" type="number" min="1" max="3600" step="5"></div>
+</div>
+<div class="field"><label for="chat.concurrency">Chats one tech handles at once</label><input id="chat.concurrency" type="number" min="1" max="6" step="1"></div>
+</fieldset>
+
+<fieldset>
+<legend>Tickets and email</legend>
+<div class="field-row">
+<div class="field"><label for="tickets.volume">Tickets per week</label><input id="tickets.volume" type="number" min="0" max="1000000" step="10"></div>
+<div class="field"><label for="tickets.aht">Work time (min)</label><input id="tickets.aht" type="number" min="0.5" max="1200" step="0.5"></div>
+</div>
+</fieldset>
+
+<fieldset>
+<legend>Coverage and people</legend>
+<div class="field-row">
+<div class="field"><label for="days">Days per week</label><input id="days" type="number" min="1" max="7" step="1"></div>
+<div class="field"><label for="hours">Hours per day</label><input id="hours" type="number" min="1" max="24" step="1"></div>
+</div>
+<div class="field-row">
+<div class="field"><label for="peakShare">Busiest hour (% of a day)</label><input id="peakShare" type="number" min="1" max="100" step="1"></div>
+<div class="field"><label for="shrinkage">Shrinkage (%)</label><input id="shrinkage" type="number" min="0" max="80" step="1"></div>
+</div>
+<div class="field-row">
+<div class="field"><label for="fteHours">Hours per FTE per week</label><input id="fteHours" type="number" min="1" max="80" step="1"></div>
+<div class="field"><label for="current">Techs on the desk now</label><input id="current" type="number" min="0" max="10000" step="1"></div>
+</div>
+<div class="field"><label for="salary">Loaded cost per tech per year ($)</label><input id="salary" type="number" min="0" max="10000000" step="1000"></div>
+<p class="hint">Shrinkage is time paid but not on the desk: PTO, sick days, meetings, training and projects. 25% to 35% is typical.</p>
+</fieldset>
+<div class="btn-row"><button type="button" class="btn small ghost" id="resetDemo">Reset to demo desk</button></div>
+</form>
+
+<section class="output" aria-live="polite">
+<div class="verdict" id="verdict">
+<p class="eyebrow">The head count</p>
+<h2 id="verdictHead">-</h2>
+<p id="verdictText"></p>
+</div>
+<div class="stats" id="stats"></div>
+<div class="card">
+<h3>Answer rate at the busiest hour</h3>
+<svg class="chart" id="slChart" role="img" aria-label="Share of calls and chats answered within target by number of technicians at the busiest hour"></svg>
+<div class="legend" id="slLegend"></div>
+<p class="note" id="slNote"></p>
+</div>
+<div class="card">
+<h3>Where the time goes</h3>
+<div class="table-wrap">
+<table class="grid" id="workTable">
+<thead><tr><th>Work</th><th class="num">Per week</th><th class="num">Hours of work</th><th class="num">Share</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</section>
+</div>
+
+<div class="layout wide">
+<details class="card method">
+<summary>How the math works</summary>
+<div class="method-body">
+<ul>
+<li>Phone and chat share one pool of technicians. Traffic in erlangs = contacts per hour × handle time ÷ 3,600, with chat handle time divided by how many chats a tech runs at once.</li>
+<li>Erlang C gives the share of contacts answered within the target time for a given number of techs. The calculator finds the smallest team that meets the stricter target, with occupancy no higher than 85% so people are not run flat out.</li>
+<li>Tickets do not need an instant answer, so they are worked between live contacts. Everyone on shift handles all traffic at no more than 85% occupancy.</li>
+<li>FTEs = people needed on shift × coverage hours ÷ (hours per FTE × (1 − shrinkage)), and never fewer than the people needed at the busiest hour.</li>
+</ul>
+<p>Erlang C assumes contacts arrive at random and nobody hangs up, so it is a little cautious. Real desks also flex with self-service, automation and escalation to other teams. Demo data only.</p>
+</div>
+</details>
+</div>
+</main>
+
+<footer>
+<div class="footer-inner">
+<span class="footer-logo">Bennett Wells</span>
+<span>&#169; 2026</span>
+</div>
+</footer>
+
+<script src="/it-lab/lab.js"></script>
+<script src="/desk-staffing/calc.js"></script>
+<script src="/desk-staffing/app.js"></script>
+</body>
+</html>
