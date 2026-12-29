@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Downtime Cost and DR Planner · Rank systems by outage risk | Bennett Wells</title>
+<meta name="description" content="Price an hour of downtime for each business system, compare real recovery times with RTO and RPO targets, and see whether disaster recovery spending matches what is at stake.">
+<link rel="canonical" href="https://bennettwells.net/downtime-cost/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bennett Wells">
+<meta property="og:title" content="Downtime Cost and DR Planner">
+<meta property="og:description" content="What an hour down costs, which systems miss their recovery targets, and where DR money does the most good.">
+<meta property="og:url" content="https://bennettwells.net/downtime-cost/">
+<meta property="og:image" content="https://bennettwells.net/og-image.png">
+<link rel="icon" href="/downtime-cost/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/it-lab/lab.css">
+</head>
+<body>
+<a class="skip" href="#verdict">Skip to the result</a>
+
+<nav class="navbar scrolled" id="navbar">
+<a href="/" class="nav-logo">BW</a>
+<div class="nav-links" id="navLinks">
+<a href="/#about">About</a>
+<a href="/#expertise">Expertise</a>
+<a href="/#projects">Work</a>
+<a href="/projects">Lab</a>
+<a href="/#contact">Contact</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+<span></span><span></span><span></span>
+</button>
+</nav>
+
+<header class="lab-hero">
+<div class="lab-hero-bg"></div>
+<div class="lab-hero-grid"></div>
+<div class="lab-hero-inner">
+<a href="/projects" class="back-link">Back to the Lab</a>
+<p class="hero-eyebrow">Lab · IT Operations</p>
+<h1>Downtime Cost and DR Planner</h1>
+<p class="dek">Disaster recovery money should follow what an outage actually costs. Price an hour down for each system, compare how long recovery really takes against its RTO and RPO, and see which systems carry the most risk and where better recovery pays back.</p>
+</div>
+</header>
+
+<main class="lab">
+<div class="layout">
+<form id="settings" class="panel" autocomplete="off">
+<h2>The basics</h2>
+<p class="lead">Demo numbers for a mid-size company. Replace them with your own; everything stays in this browser.</p>
+<fieldset>
+<legend>People cost</legend>
+<div class="field"><label for="rate">Loaded cost of an employee hour ($)</label><input id="rate" type="number" min="0" max="1000" step="1" value="55"></div>
+<p class="hint">Salary plus benefits and overhead, divided by working hours. $45 to $70 is common for office staff.</p>
+</fieldset>
+<fieldset>
+<legend>Recovery tiers</legend>
+<div class="table-wrap">
+<table class="grid" id="tierTable">
+<thead><tr><th>Tier</th><th class="num">Cost per hour</th><th class="num">RTO</th><th class="num">RPO</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="hint">The tier a system earns comes from its cost per hour. RTO is how fast it must be back; RPO is how much data you can afford to lose.</p>
+</fieldset>
+</form>
+
+<section class="output" aria-live="polite">
+<div class="verdict" id="verdict">
+<p class="eyebrow">The exposure</p>
+<h2 id="verdictHead">-</h2>
+<p id="verdictText"></p>
+</div>
+<div class="stats" id="stats"></div>
+<div class="card">
+<h3>Expected yearly loss by system</h3>
+<svg class="chart" id="lossChart" role="img" aria-label="Expected yearly outage loss by system"></svg>
+<div class="legend" id="lossLegend"></div>
+</div>
+<div class="card">
+<h3>Where each system stands</h3>
+<div class="table-wrap">
+<table class="grid" id="resultTable">
+<thead><tr><th>System</th><th class="num">Cost / hour</th><th>Earns</th><th class="num">Yearly loss</th><th>Recovery</th><th>DR spend</th><th class="num">Savings</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="note">Savings at target is the yearly loss avoided if the system recovered within its tier's RTO and RPO.</p>
+</div>
+</section>
+</div>
+
+<div class="layout wide">
+<div class="card">
+<h2>The systems</h2>
+<p class="lead">Incidents per year can be a fraction: 0.5 means once every two years. Data loss is the cost of each hour of lost data, such as re-keying orders.</p>
+<div class="table-wrap">
+<table class="grid" id="sysTable">
+<thead><tr><th>System</th><th class="num">Users</th><th class="num">Work lost %</th><th class="num">Revenue / hr</th><th class="num">RTO (hrs)</th><th class="num">RPO (hrs)</th><th class="num">Real recovery (hrs)</th><th class="num">Incidents / yr</th><th class="num">Data loss / hr</th><th class="num">DR spend / yr</th><th><span class="sr-only">Remove</span></th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<div class="btn-row">
+<button type="button" class="btn small" id="addRow">Add a system</button>
+<button type="button" class="btn small ghost" id="exportCsv">Download the analysis (CSV)</button>
+<button type="button" class="btn small ghost" id="resetDemo">Reset to demo systems</button>
+</div>
+<p class="status" id="status" role="status"></p>
+</div>
+
+<details class="card method">
+<summary>How the math works</summary>
+<div class="method-body">
+<ul>
+<li>Cost per hour = users × loaded hourly cost × share of work lost, plus revenue lost per hour.</li>
+<li>One outage = cost per hour × real recovery time, plus data loss per hour × RPO.</li>
+<li>Expected yearly loss = one outage × incidents per year.</li>
+<li>The tier comes from cost per hour. Savings at target assumes recovery within the tier's RTO and RPO.</li>
+<li>DR spend is flagged as heavy when it is more than 1.5 times the expected yearly loss, and thin when it is under 10% of it while the system misses its tier targets.</li>
+</ul>
+<p>Real recovery time should come from your last restore test, not the vendor's brochure. Demo data only; this is a planning aid, not an insurance model.</p>
+</div>
+</details>
+</div>
+</main>
+
+<footer>
+<div class="footer-inner">
+<span class="footer-logo">Bennett Wells</span>
+<span>&#169; 2026</span>
+</div>
+</footer>
+
+<script src="/it-lab/lab.js"></script>
+<script src="/downtime-cost/calc.js"></script>
+<script src="/downtime-cost/app.js"></script>
+</body>
+</html>
