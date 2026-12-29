@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Device Refresh Planner · Laptop and desktop lifecycle budget | Bennett Wells</title>
+<meta name="description" content="Forecast how many laptops and desktops to replace each year, what it will cost, and how many devices run out of warranty. Set a flat budget and see the backlog it leaves.">
+<link rel="canonical" href="https://bennettwells.net/device-refresh/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bennett Wells">
+<meta property="og:title" content="Device Refresh Planner">
+<meta property="og:description" content="What next year's laptop refresh costs, the peak year ahead, and the flat budget that keeps the fleet current.">
+<meta property="og:url" content="https://bennettwells.net/device-refresh/">
+<meta property="og:image" content="https://bennettwells.net/og-image.png">
+<link rel="icon" href="/device-refresh/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/it-lab/lab.css">
+</head>
+<body>
+<a class="skip" href="#verdict">Skip to the result</a>
+
+<nav class="navbar scrolled" id="navbar">
+<a href="/" class="nav-logo">BW</a>
+<div class="nav-links" id="navLinks">
+<a href="/#about">About</a>
+<a href="/#expertise">Expertise</a>
+<a href="/#projects">Work</a>
+<a href="/projects">Lab</a>
+<a href="/#contact">Contact</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+<span></span><span></span><span></span>
+</button>
+</nav>
+
+<header class="lab-hero">
+<div class="lab-hero-bg"></div>
+<div class="lab-hero-grid"></div>
+<div class="lab-hero-inner">
+<a href="/projects" class="back-link">Back to the Lab</a>
+<p class="hero-eyebrow">Lab · IT Operations</p>
+<h1>Device Refresh Planner</h1>
+<p class="dek">Every IT budget meeting asks the same thing: what will next year's laptop refresh cost? Enter the fleet by purchase year and see how many devices come due each year, what they cost, how many run past warranty, and the flat yearly budget that keeps the fleet current.</p>
+</div>
+</header>
+
+<main class="lab">
+<div class="layout">
+<form id="settings" class="panel" autocomplete="off">
+<h2>The plan</h2>
+<p class="lead">Demo numbers for a fleet of about 1,000 Windows and Mac devices. Change anything; your fleet is saved in this browser only.</p>
+
+<fieldset>
+<legend>Horizon</legend>
+<div class="field-row">
+<div class="field"><label for="start">First year</label><input id="start" type="number" min="2020" max="2050" step="1" value="2027"></div>
+<div class="field"><label for="years">Years to plan</label><input id="years" type="number" min="1" max="10" step="1" value="5"></div>
+</div>
+</fieldset>
+
+<fieldset>
+<legend>Costs</legend>
+<div class="field-row">
+<div class="field"><label for="inflation">Price change per year (%)</label><input id="inflation" type="number" min="-20" max="30" step="0.5" value="3"></div>
+<div class="field"><label for="labor">Deploy cost per device ($)</label><input id="labor" type="number" min="0" max="2000" step="5" value="75"></div>
+</div>
+<p class="hint">Deploy cost covers imaging or Autopilot and Apple setup time, shipping, data moves and disposal.</p>
+</fieldset>
+
+<fieldset>
+<legend>Budget</legend>
+<div class="field"><label for="cap">Yearly budget cap ($, 0 for none)</label><input id="cap" type="number" min="0" max="100000000" step="5000" value="0"></div>
+<p class="hint">With a cap, due devices are replaced oldest first. Whatever does not fit rolls into next year as backlog.</p>
+<div class="btn-row">
+<button type="button" class="btn small" id="useLevel">Use the level budget</button>
+<button type="button" class="btn small ghost" id="clearCap">No cap</button>
+</div>
+</fieldset>
+</form>
+
+<section class="output" aria-live="polite">
+<div class="verdict" id="verdict">
+<p class="eyebrow">The forecast</p>
+<h2 id="verdictHead">-</h2>
+<p id="verdictText"></p>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="card">
+<h3>Refresh cost by year</h3>
+<svg class="chart" id="costChart" role="img" aria-label="Refresh cost by year, stacked by device type"></svg>
+<div class="legend" id="costLegend"></div>
+</div>
+
+<div class="card">
+<h3>Year by year</h3>
+<div class="table-wrap">
+<table class="grid" id="yearTable">
+<thead><tr><th>Year</th><th class="num">Devices replaced</th><th class="num">Cost</th><th class="num">Backlog after</th><th class="num">Out of warranty</th><th>Risk</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="note">Out of warranty counts devices still in service that year after the refresh. Backlog counts devices past their refresh cycle that the budget did not cover.</p>
+</div>
+
+<div class="card">
+<h3>Fleet age today</h3>
+<svg class="chart" id="ageChart" role="img" aria-label="Devices by age at the start of the plan"></svg>
+<div class="legend" id="ageLegend"></div>
+</div>
+</section>
+</div>
+
+<div class="layout wide">
+<div class="card" id="fleetCard">
+<h2>The fleet</h2>
+<p class="lead">One row per group of devices bought in the same year. Refresh cycle is how many years you keep that type.</p>
+<div class="table-wrap">
+<table class="grid" id="fleetTable">
+<thead><tr><th>Group</th><th>Type</th><th class="num">Devices</th><th class="num">Bought</th><th class="num">Unit cost</th><th class="num">Warranty (yrs)</th><th class="num">Cycle (yrs)</th><th><span class="sr-only">Remove</span></th></tr></thead>
+<tbody></tbody>
+<tfoot><tr><td>Total</td><td></td><td class="num" id="fleetTotal">0</td><td colspan="5"></td></tr></tfoot>
+</table>
+</div>
+<div class="btn-row">
+<button type="button" class="btn small" id="addRow">Add a group</button>
+<button type="button" class="btn small ghost" id="exportCsv">Download the plan (CSV)</button>
+<button type="button" class="btn small ghost" id="resetDemo">Reset to demo fleet</button>
+</div>
+<p class="status" id="status" role="status"></p>
+</div>
+
+<details class="card method">
+<summary>How the math works</summary>
+<div class="method-body">
+<p>Each group of devices is due in the year it reaches its refresh cycle (bought year plus cycle). Devices already past their cycle are due in the first year. Replacements start a new cycle, so a 4-year laptop bought in 2027 comes due again in 2031.</p>
+<ul>
+<li>Cost per device = unit cost × (1 + price change) for each year after the first, plus the deploy cost.</li>
+<li>With a budget cap, due devices are replaced oldest first until the money runs out. The rest wait, keep aging and stay out of warranty.</li>
+<li>The level budget is the smallest flat yearly amount, rounded up to $5,000, that leaves no backlog at the end of the plan.</li>
+</ul>
+<p>This is a planning model with demo data, not a quote. Real refreshes also move with leases, hiring, and vendor discounts.</p>
+</div>
+</details>
+</div>
+</main>
+
+<footer>
+<div class="footer-inner">
+<span class="footer-logo">Bennett Wells</span>
+<span>&#169; 2026</span>
+</div>
+</footer>
+
+<script src="/it-lab/lab.js"></script>
+<script src="/device-refresh/calc.js"></script>
+<script src="/device-refresh/app.js"></script>
+</body>
+</html>
