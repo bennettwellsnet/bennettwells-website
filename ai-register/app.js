@@ -114,7 +114,26 @@
       });
       list.appendChild(div);
     });
+    renderDocs(reg);
     persist();
+  }
+
+  function renderDocs(reg) {
+    var sel = $("qTool"), keep = sel.value;
+    sel.textContent = "";
+    rows.forEach(function (r, i) { var o = document.createElement("option"); o.value = i; o.textContent = r.name; sel.appendChild(o); });
+    if (keep !== "" && rows[keep]) sel.value = keep;
+    else {
+      var worst = reg.ranked.filter(function (x) { return x.row.status === "Under review"; })[0] || reg.ranked[0];
+      if (worst) sel.value = reg.items.indexOf(worst);
+    }
+    $("qText").value = rows[sel.value] ? A.questionnaire(rows[sel.value]) : "";
+    $("policyText").value = A.policy(rows, $("orgName").value.trim());
+    $("mapTable").querySelector("tbody").innerHTML = A.CONTROLS.map(function (c) {
+      var missing = reg.items.filter(function (x) { return !x.row[c.id]; }).length;
+      return "<tr><td>" + L.esc(c.label) + "</td><td>" + c.nist.join(", ") + "</td><td>" + c.iso.map(L.esc).join("<br>") + '</td><td class="num">' +
+        (missing ? '<span class="pill ' + (missing > rows.length / 2 ? "bad" : "warn") + '">' + missing + "</span>" : '<span class="pill ok">0</span>') + "</td></tr>";
+    }).join("");
   }
 
   opts($("fStatus"), A.STATUSES);
@@ -132,6 +151,15 @@
     fillForm(null);
     update();
   });
+  $("qTool").addEventListener("change", function () { $("qText").value = rows[this.value] ? A.questionnaire(rows[this.value]) : ""; });
+  $("orgName").addEventListener("input", function () { $("policyText").value = A.policy(rows, this.value.trim()); });
+  $("qCopy").addEventListener("click", function () { L.copyText($("qText").value, $("qStatus")); });
+  $("pCopy").addEventListener("click", function () { L.copyText($("policyText").value, $("pStatus")); });
+  $("qDownload").addEventListener("click", function () {
+    var r = rows[$("qTool").value];
+    L.download("vendor-questions-" + (r ? r.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") : "tool") + ".txt", $("qText").value);
+  });
+  $("pDownload").addEventListener("click", function () { L.download("ai-acceptable-use-policy.md", $("policyText").value, "text/markdown"); });
   $("cancelEdit").addEventListener("click", function () { fillForm(null); $("formStatus").textContent = ""; });
   $("resetDemo").addEventListener("click", function () { rows = A.DEMO.map(A.clean); fillForm(null); update(); $("status").textContent = "Demo register restored."; });
   $("exportCsv").addEventListener("click", function () {

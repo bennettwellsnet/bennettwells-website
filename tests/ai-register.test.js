@@ -52,3 +52,24 @@ test("demo register has findings", () => {
   assert.ok(r.shadowUsers > 0 && r.high > 0 && r.annual > 0);
   for (let i = 1; i < r.ranked.length; i++) assert.ok(r.ranked[i - 1].score >= r.ranked[i].score);
 });
+
+test("questionnaire asks about each missing control", () => {
+  const q = A.questionnaire(tool({ noTraining: false, sso: false, data: "Regulated" }));
+  assert.ok(/train/i.test(q) && /single sign-on/i.test(q) && /business associate/i.test(q));
+  assert.ok(!/data processing agreement that names/.test(q)); // dpa present
+});
+
+test("every control maps to NIST AI RMF and ISO/IEC 42001", () => {
+  A.CONTROLS.forEach((c) => {
+    assert.ok(c.nist.length && c.iso.length && c.question);
+    c.nist.forEach((f) => assert.ok(["Govern", "Map", "Measure", "Manage"].includes(f)));
+  });
+});
+
+test("policy lists tools by status", () => {
+  const p = A.policy(A.DEMO, "Acme");
+  assert.ok(p.includes("# Acceptable use of AI tools"));
+  assert.ok(p.includes("Chat assistant, enterprise plan"));
+  assert.ok(/## Not allowed[\s\S]*free consumer/.test(p));
+  assert.ok(p.includes("Acme"));
+});

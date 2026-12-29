@@ -15,13 +15,13 @@
 
   // Missing control -> points. Training on your data is the biggest one.
   var CONTROLS = [
-    { id: "noTraining", label: "Does not train on our data", gap: "may train on our data", points: 25 },
-    { id: "dpa", label: "Data processing agreement signed", gap: "no data processing agreement", points: 20 },
-    { id: "sso", label: "Single sign-on and MFA", gap: "no single sign-on", points: 15 },
-    { id: "retention", label: "Retention can be set or turned off", gap: "no retention control", points: 10 },
-    { id: "audit", label: "Admin audit log", gap: "no audit log", points: 10 },
-    { id: "residency", label: "Data stays in approved regions", gap: "data may leave approved regions", points: 8 },
-    { id: "admin", label: "Admin can control who uses it", gap: "no control over who uses it", points: 7 }
+    { id: "noTraining", label: "Does not train on our data", gap: "may train on our data", points: 25, nist: ["Map", "Manage"], iso: ["A.7 Data for AI systems", "A.10 Third-party relationships"], question: "Do you use our prompts, files or outputs to train or improve your models? If not by default, is that in the contract?" },
+    { id: "dpa", label: "Data processing agreement signed", gap: "no data processing agreement", points: 20, nist: ["Govern"], iso: ["A.10 Third-party relationships"], question: "Will you sign a data processing agreement that names your subprocessors and covers breach notice?" },
+    { id: "sso", label: "Single sign-on and MFA", gap: "no single sign-on", points: 15, nist: ["Manage"], iso: ["A.9 Use of AI systems"], question: "Do you support single sign-on with our identity provider (SAML or OIDC) and enforce MFA?" },
+    { id: "retention", label: "Retention can be set or turned off", gap: "no retention control", points: 10, nist: ["Manage"], iso: ["A.7 Data for AI systems"], question: "How long do you keep prompts, files and outputs, and can an admin shorten that or turn it off?" },
+    { id: "audit", label: "Admin audit log", gap: "no audit log", points: 10, nist: ["Measure"], iso: ["A.6 AI system life cycle"], question: "Is there an admin audit log of who used the tool, when, and what admins changed? Can we export it?" },
+    { id: "residency", label: "Data stays in approved regions", gap: "data may leave approved regions", points: 8, nist: ["Govern"], iso: ["A.7 Data for AI systems", "A.10 Third-party relationships"], question: "Where is our data processed and stored, and can we keep it in approved regions?" },
+    { id: "admin", label: "Admin can control who uses it", gap: "no control over who uses it", points: 7, nist: ["Govern", "Manage"], iso: ["A.9 Use of AI systems"], question: "Can admins control who has access, which features are on, and which integrations are allowed?" }
   ];
 
   var DEMO = [
@@ -110,7 +110,68 @@
     };
   }
 
-  var api = { STATUSES: STATUSES, DATA: DATA, CONTROLS: CONTROLS, WEIGHT: WEIGHT, DEMO: DEMO, clean: clean, score: score, assess: assess, register: register };
+
+  var BASE_QUESTIONS = [
+    "Which AI models and providers sit behind the product, and do you tell customers when that changes?",
+    "What security certifications or reports can you share (for example SOC 2 Type II or ISO 27001)?",
+    "How do you handle a request to delete all of our data, and how long does it take?",
+    "How are prompt injection and harmful output handled, and how are incidents reported to customers?"
+  ];
+
+  /* Questions for a vendor: one for each missing control, then the standard set. */
+  function questionnaire(r0) {
+    var r = clean(r0), sc = score(r);
+    var lines = ["Security and privacy questions for " + r.name, ""];
+    lines.push("Intended use: " + (r.use || "not stated") + ". Most sensitive data: " + r.data + ".", "");
+    var n = 1;
+    if (sc.missing.length) {
+      lines.push("Gaps we need answered:");
+      sc.missing.forEach(function (m) { lines.push(n++ + ". " + m.question); });
+      lines.push("");
+    }
+    lines.push("Standard questions:");
+    BASE_QUESTIONS.forEach(function (q) { lines.push(n++ + ". " + q); });
+    if (r.data === "Regulated") {
+      lines.push(n++ + ". Will you sign the agreement our regulators require for this data (for example a HIPAA business associate agreement)?");
+    }
+    return lines.join("\n");
+  }
+
+  /* A plain-language acceptable use policy built from the register. */
+  function policy(rows0, orgName) {
+    var rows = rows0.map(clean);
+    var org = orgName || "our company";
+    var by = function (st) { return rows.filter(function (r) { return r.status === st; }); };
+    var out = [];
+    out.push("# Acceptable use of AI tools", "");
+    out.push("This policy covers every AI tool used for work at " + org + ", including features built into tools we already use. It is kept with the AI tool register; check the register for the current list.", "");
+    out.push("## Approved tools", "");
+    var approved = by("Approved").concat(by("Approved with limits"));
+    if (approved.length) approved.forEach(function (r) {
+      out.push("- **" + r.name + "**" + (r.use ? " for " + r.use.toLowerCase() : "") + ". Allowed data: up to " + r.data.toLowerCase() + "." +
+        (r.status === "Approved with limits" ? " Limits apply; ask " + (r.owner || "IT") + " before using it outside that purpose." : ""));
+    });
+    else out.push("- None yet.");
+    out.push("", "## Under review", "");
+    var review = by("Under review");
+    if (review.length) review.forEach(function (r) { out.push("- " + r.name + ": do not use it for work until the review is finished."); });
+    else out.push("- None.");
+    out.push("", "## Not allowed", "");
+    var blocked = by("Blocked");
+    if (blocked.length) blocked.forEach(function (r) { out.push("- " + r.name + "."); });
+    else out.push("- None listed.");
+    out.push("", "## Rules for everyone", "");
+    out.push("- Sign in with your work account. Do not use personal accounts for work.");
+    out.push("- Only put data into a tool up to the level allowed for that tool. Public < Internal < Confidential < Regulated.");
+    out.push("- Never paste passwords, keys, customer card numbers or health records into a tool that is not approved for regulated data.");
+    out.push("- You are responsible for what you publish or send. Check AI output for accuracy before you rely on it.");
+    out.push("- Tell IT about any AI tool or browser extension you want to use. New tools are reviewed before use.");
+    out.push("- Report anything that looks like a data leak or a harmful output to IT right away.");
+    out.push("", "Questions go to the IT service desk.");
+    return out.join("\n");
+  }
+
+  var api = { questionnaire: questionnaire, policy: policy, STATUSES: STATUSES, DATA: DATA, CONTROLS: CONTROLS, WEIGHT: WEIGHT, DEMO: DEMO, clean: clean, score: score, assess: assess, register: register };
   root.AIRegister = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

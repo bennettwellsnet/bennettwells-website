@@ -164,6 +164,22 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
 
+  function download(filename, text, type) {
+    var blob = new Blob([text], { type: type || "text/plain" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  function copyText(text, statusEl) {
+    var ok = function () { if (statusEl) statusEl.textContent = "Copied."; };
+    var bad = function () { if (statusEl) statusEl.textContent = "Select the text and copy it."; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, bad); else bad();
+  }
+
   function readNum(input, fallback) {
     var v = parseFloat(input.value);
     if (!isFinite(v)) return fallback == null ? 0 : fallback;
@@ -236,6 +252,7 @@
     money: money, moneyShort: moneyShort, num: num, pct: pct, esc: esc,
     load: load, save: save, barChart: barChart, hbarChart: hbarChart, legend: legend,
     csv: csv, readNum: readNum, navToggle: navToggle, niceMax: niceMax,
+    download: download, copyText: copyText,
     readShared: readShared, toolbar: toolbar, sharedBanner: sharedBanner, b64urlEncode: b64urlEncode, b64urlDecode: b64urlDecode
   };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -382,3 +382,5 @@ table.grid tr.current td { background: #f8fafc; font-weight: 600; }
 .hour-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; margin-bottom: 8px; }
 .hour-grid label { font-size: 0.72rem; color: var(--muted); margin: 0; }
 .hour-grid input { padding: 5px 6px; }
+
+textarea.doc { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; line-height: 1.5; background: #f8fafc; resize: vertical; }
