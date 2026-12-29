@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Microsoft 365 License Optimizer · Find idle seats and right-size plans | Bennett Wells</title>
+<meta name="description" content="Enter Microsoft 365 seat counts and usage to find unassigned seats, inactive users and people on a bigger plan than they need, with the yearly savings for each license.">
+<link rel="canonical" href="https://bennettwells.net/m365-licenses/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bennett Wells">
+<meta property="og:title" content="Microsoft 365 License Optimizer">
+<meta property="og:description" content="Unassigned seats, inactive users and oversized plans, priced out per license.">
+<meta property="og:url" content="https://bennettwells.net/m365-licenses/">
+<meta property="og:image" content="https://bennettwells.net/og-image.png">
+<link rel="icon" href="/m365-licenses/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/it-lab/lab.css">
+</head>
+<body>
+<a class="skip" href="#verdict">Skip to the result</a>
+
+<nav class="navbar scrolled" id="navbar">
+<a href="/" class="nav-logo">BW</a>
+<div class="nav-links" id="navLinks">
+<a href="/#about">About</a>
+<a href="/#expertise">Expertise</a>
+<a href="/#projects">Work</a>
+<a href="/projects">Lab</a>
+<a href="/#contact">Contact</a>
+</div>
+<button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+<span></span><span></span><span></span>
+</button>
+</nav>
+
+<header class="lab-hero">
+<div class="lab-hero-bg"></div>
+<div class="lab-hero-grid"></div>
+<div class="lab-hero-inner">
+<a href="/projects" class="back-link">Back to the Lab</a>
+<p class="hero-eyebrow">Lab · IT Operations</p>
+<h1>Microsoft 365 License Optimizer</h1>
+<p class="dek">Licenses are one of the biggest lines in an IT budget, and the easiest to let drift. Enter what you bought, what is assigned and what is actually used. See the idle seats, the people on a bigger plan than they need, and what each fix is worth before the next renewal.</p>
+</div>
+</header>
+
+<main class="lab">
+<div class="layout">
+<form id="settings" class="panel" autocomplete="off">
+<h2>The rules</h2>
+<p class="lead">Demo numbers for about 1,000 users. Prices are placeholders; use the per-user monthly prices in your own agreement.</p>
+<fieldset>
+<legend>Hiring buffer</legend>
+<div class="field"><label for="buffer">Spare seats to keep (% of purchased)</label><input id="buffer" type="number" min="0" max="50" step="1" value="3"></div>
+<p class="hint">Unassigned seats inside this buffer are not counted as waste, so new hires are not left waiting.</p>
+</fieldset>
+<fieldset>
+<legend>Where the numbers come from</legend>
+<p class="hint">Purchased and assigned: Microsoft 365 admin center, Billing, Licenses. Active: the Microsoft 365 usage reports for the last 90 days. Copilot adoption is in the Copilot usage report.</p>
+</fieldset>
+<fieldset>
+<legend>Timing</legend>
+<p class="hint">On annual subscriptions, seats can usually only be reduced at renewal. Start the clean-up a month or two before your anniversary date so the savings are real.</p>
+</fieldset>
+</form>
+
+<section class="output" aria-live="polite">
+<div class="verdict" id="verdict">
+<p class="eyebrow">The savings</p>
+<h2 id="verdictHead">-</h2>
+<p id="verdictText"></p>
+</div>
+<div class="stats" id="stats"></div>
+<div class="card">
+<h3>Yearly savings by license</h3>
+<svg class="chart" id="saveChart" role="img" aria-label="Yearly savings by license"></svg>
+</div>
+<div class="card">
+<h3>License by license</h3>
+<div class="table-wrap">
+<table class="grid" id="resultTable">
+<thead><tr><th>License</th><th class="num">Cost / yr</th><th class="num">Unused</th><th class="num">Inactive</th><th class="num">Too big</th><th>Usage</th><th class="num">Savings / yr</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="note">Usage is active users divided by assigned seats over the last 90 days.</p>
+</div>
+</section>
+</div>
+
+<div class="layout wide">
+<div class="card">
+<h2>The licenses</h2>
+<p class="lead">Downgrade is the number of active users whose work fits a cheaper plan, such as frontline staff on E3 who only need F3. Pick the plan they would move to.</p>
+<div class="table-wrap">
+<table class="grid" id="licTable">
+<thead><tr><th>License</th><th class="num">Price / user / mo</th><th class="num">Purchased</th><th class="num">Assigned</th><th class="num">Active (90 days)</th><th class="num">Could downgrade</th><th>Move them to</th><th><span class="sr-only">Remove</span></th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<div class="btn-row">
+<button type="button" class="btn small" id="addRow">Add a license</button>
+<button type="button" class="btn small ghost" id="exportCsv">Download the findings (CSV)</button>
+<button type="button" class="btn small ghost" id="resetDemo">Reset to demo licenses</button>
+</div>
+<p class="status" id="status" role="status"></p>
+</div>
+
+<details class="card method">
+<summary>How the math works</summary>
+<div class="method-body">
+<ul>
+<li>Unassigned waste = purchased minus assigned, minus the hiring buffer.</li>
+<li>Inactive waste = assigned minus active. These are often leavers, shared mailboxes that do not need a license, or people who never started using an add-on.</li>
+<li>Downgrade savings = users who could move × (this plan's price minus the cheaper plan's price).</li>
+<li>Yearly savings = monthly savings × 12.</li>
+</ul>
+<p>Check inactive users before removing licenses: some service accounts and executives use the tools without showing up in the reports. Demo data only.</p>
+</div>
+</details>
+</div>
+</main>
+
+<footer>
+<div class="footer-inner">
+<span class="footer-logo">Bennett Wells</span>
+<span>&#169; 2026</span>
+</div>
+</footer>
+
+<script src="/it-lab/lab.js"></script>
+<script src="/m365-licenses/calc.js"></script>
+<script src="/m365-licenses/app.js"></script>
+</body>
+</html>
