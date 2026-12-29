@@ -48,3 +48,26 @@ test("portfolio ranks by yearly loss", () => {
   for (let i = 1; i < p.ranked.length; i++) assert.ok(p.ranked[i - 1].annualLoss >= p.ranked[i].annualLoss);
   assert.ok(p.annualLoss > 0);
 });
+
+test("dependencies widen the blast radius and block faster recovery", () => {
+  const rows = [
+    sys({ name: "Identity", users: 0, revenue: 1000, actual: 6, rto: 1 }),
+    sys({ name: "Portal", users: 0, revenue: 5000, actual: 2, rto: 2, deps: "identity" }),
+    sys({ name: "Reports", users: 0, revenue: 100, actual: 1, rto: 4, deps: "Portal, Nope" })
+  ];
+  const p = C.portfolio(rows, { rate: 0, today: Date.parse("2027-01-01") });
+  const id = p.items[0], portal = p.items[1], rep = p.items[2];
+  assert.equal(id.blastPerHour, 1000 + 5000 + 100);
+  assert.equal(portal.blastPerHour, 5100);
+  assert.equal(portal.blockedBy, id); // identity takes 6h, portal promises 2h
+  assert.equal(rep.blockedBy, id);    // through the portal
+  assert.deepEqual(rep.unknownDeps, ["Nope"]);
+  assert.equal(p.blocked, 2);
+  assert.equal(p.widest, id);
+});
+
+test("restore tests older than a year are stale", () => {
+  const p = C.portfolio([sys({ tested: "2025-06-01" }), sys({ tested: "2026-10-01" }), sys({})], { rate: 50, today: Date.parse("2027-01-01") });
+  assert.deepEqual(p.items.map((x) => x.testStale), [true, false, true]);
+  assert.equal(p.stale, 2);
+});

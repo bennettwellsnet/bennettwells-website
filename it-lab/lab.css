@@ -249,7 +249,7 @@ input[type="checkbox"] { accent-color: var(--navy); width: 16px; height: 16px; }
 .stat.good { border-color: #10b981; background: #ecfdf5; }
 
 /* Tables */
-.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-wrap { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 table.grid {
   width: 100%;
   border-collapse: collapse;
