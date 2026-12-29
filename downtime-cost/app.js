@@ -6,7 +6,8 @@
   var TIER_COLORS = { 1: "#b91c1c", 2: "#d97706", 3: "#1a3560", 4: "#64748b" };
   var $ = function (id) { return document.getElementById(id); };
 
-  var saved = L.load(KEY, null);
+  var shared = L.readShared();
+  var saved = shared || L.load(KEY, null);
   var rows = saved && Array.isArray(saved.rows) ? saved.rows.map(C.clean) : C.DEMO.map(C.clean);
   if (saved && saved.rate != null) $("rate").value = saved.rate;
 
@@ -114,6 +115,8 @@
   });
 
   L.navToggle();
+  L.sharedBanner($("shareBanner"), !!shared);
+  L.toolbar($("shareBar"), function () { return { rows: rows, rate: $("rate").value }; });
   renderTiers();
   renderRows();
   update();

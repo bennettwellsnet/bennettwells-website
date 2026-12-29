@@ -18,7 +18,8 @@
   function read() { var o = {}; FIELDS.forEach(function (f) { set(o, f, L.readNum($(f), get(S.DEMO, f))); }); return o; }
 
   fill(S.DEMO);
-  var saved = L.load(KEY, null);
+  var shared = L.readShared();
+  var saved = shared || L.load(KEY, null);
   if (saved) fill(saved);
 
   function update() {
@@ -80,5 +81,7 @@
   FIELDS.forEach(function (f) { $(f).addEventListener("input", update); });
   $("resetDemo").addEventListener("click", function () { fill(S.DEMO); update(); });
   L.navToggle();
+  L.sharedBanner($("shareBanner"), !!shared);
+  L.toolbar($("shareBar"), read);
   update();
 })();

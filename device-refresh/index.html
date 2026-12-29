@@ -46,6 +46,7 @@
 </header>
 
 <main class="lab">
+<p class="share-banner" id="shareBanner" hidden></p>
 <div class="layout">
 <form id="settings" class="panel" autocomplete="off">
 <h2>The plan</h2>
@@ -80,6 +81,7 @@
 </form>
 
 <section class="output" aria-live="polite">
+<div id="shareBar"></div>
 <div class="verdict" id="verdict">
 <p class="eyebrow">The forecast</p>
 <h2 id="verdictHead">-</h2>
@@ -132,7 +134,7 @@
 <p class="status" id="status" role="status"></p>
 </div>
 
-<div class="card" id="importCard">
+<div class="card no-print" id="importCard">
 <h2>Import from Intune or Jamf</h2>
 <p class="lead">Load a device export and the fleet is grouped by type and year for you. The file is read in your browser and never uploaded.</p>
 <ul class="steps">

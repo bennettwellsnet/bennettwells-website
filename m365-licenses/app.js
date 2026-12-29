@@ -5,11 +5,12 @@
   var KEY = "bw.m365Licenses.v1";
   var $ = function (id) { return document.getElementById(id); };
 
-  var saved = L.load(KEY, null);
+  var shared = L.readShared();
+  var saved = shared || L.load(KEY, null);
   var rows = saved && Array.isArray(saved.rows) ? saved.rows.map(M.clean) : M.DEMO.map(M.clean);
   if (saved && saved.buffer != null) $("buffer").value = saved.buffer;
   if (saved && saved.renewal) $("renewal").value = saved.renewal;
-  var reclaim = saved && saved.reclaim ? saved.reclaim : null; // { reference, days, inactive: { sku: [users] } }
+  var reclaim = !shared && saved && saved.reclaim ? saved.reclaim : null; // { reference, days, inactive: { sku: [users] } }
 
   function persist() { L.save(KEY, { rows: rows, buffer: $("buffer").value, renewal: $("renewal").value, reclaim: reclaim }); }
 
@@ -213,6 +214,8 @@
   });
 
   L.navToggle();
+  L.sharedBanner($("shareBanner"), !!shared);
+  L.toolbar($("shareBar"), function () { return { rows: rows, buffer: $("buffer").value, renewal: $("renewal").value }; }, { shareNote: "the reclaim list and user names are left out." });
   renderRows();
   update();
   renderReclaim();

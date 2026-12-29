@@ -7,7 +7,8 @@
   var LEVEL_COLOR = { Low: "#10b981", Medium: "#f59e0b", High: "#ef4444" };
   var STATUS_PILL = { "Approved": "ok", "Approved with limits": "info", "Under review": "warn", "Blocked": "bad" };
 
-  var saved = L.load(KEY, null);
+  var shared = L.readShared();
+  var saved = shared || L.load(KEY, null);
   var rows = saved && Array.isArray(saved) ? saved.map(A.clean) : A.DEMO.map(A.clean);
   function persist() { L.save(KEY, rows); }
 
@@ -148,5 +149,7 @@
   });
 
   L.navToggle();
+  L.sharedBanner($("shareBanner"), !!shared);
+  L.toolbar($("shareBar"), function () { return rows; });
   update();
 })();

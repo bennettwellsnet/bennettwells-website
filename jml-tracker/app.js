@@ -9,7 +9,8 @@
   };
   var OVERALL = { "closed": ["ok", "Closed"], "closed-late": ["warn", "Closed late"], "overdue": ["bad", "Overdue"], "open": ["info", "Open"] };
 
-  var saved = L.load(KEY, null);
+  var shared = L.readShared();
+  var saved = shared || L.load(KEY, null);
   var reqs = saved && Array.isArray(saved) ? saved.filter(valid) : J.demo(Date.now());
   var openIds = {};
 
@@ -181,6 +182,8 @@
   });
 
   L.navToggle();
+  L.sharedBanner($("shareBanner"), !!shared);
+  L.toolbar($("shareBar"), function () { return reqs; }, { shareNote: "it includes the names on the board." });
   renderRules();
   update();
   setInterval(update, 60000);

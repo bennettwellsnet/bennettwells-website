@@ -175,9 +175,64 @@
     t.addEventListener("click", function () { links.classList.toggle("open"); t.classList.toggle("active"); });
   }
 
+
+  /* Share links: the scenario rides in the URL hash, so nothing is sent to a server. */
+  function b64urlEncode(str) {
+    var bytes = new TextEncoder().encode(str), bin = "";
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function b64urlDecode(s) {
+    s = s.replace(/-/g, "+").replace(/_/g, "/");
+    while (s.length % 4) s += "=";
+    var bin = atob(s), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function readShared() {
+    var m = (root.location && root.location.hash || "").match(/^#s=([A-Za-z0-9_-]+)$/);
+    if (!m) return null;
+    try {
+      var v = JSON.parse(b64urlDecode(m[1]));
+      try { root.history.replaceState(null, "", root.location.pathname + root.location.search); } catch (e) { /* ignore */ }
+      return v;
+    } catch (e) { return null; }
+  }
+
+  /*
+   * Adds "Copy share link" and "Print report" to a container.
+   * getState returns the scenario to share; note is shown under the buttons.
+   */
+  function toolbar(container, getState, opts) {
+    if (!container) return;
+    opts = opts || {};
+    container.className = "share-bar";
+    container.innerHTML = '<button type="button" class="btn small ghost" data-act="share">Copy share link</button>' +
+      '<button type="button" class="btn small ghost" data-act="print">Print report</button><span class="share-msg" role="status"></span>';
+    var msg = container.querySelector(".share-msg");
+    container.querySelector('[data-act="share"]').addEventListener("click", function () {
+      var url = root.location.origin + root.location.pathname + "#s=" + b64urlEncode(JSON.stringify(getState()));
+      var done = function (ok) {
+        msg.textContent = ok ? "Link copied. Anyone with it sees these numbers" + (opts.shareNote ? "; " + opts.shareNote : ".") : "Copy this link: " + url;
+        if (url.length > 8000) msg.textContent += " (It is long; some apps may cut it off.)";
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
+      else done(false);
+    });
+    container.querySelector('[data-act="print"]').addEventListener("click", function () { root.print(); });
+  }
+
+  function sharedBanner(el, shown) {
+    if (!el) return;
+    el.hidden = !shown;
+    if (shown) el.textContent = "You are looking at a shared scenario. Your changes save in this browser only; reset to the demo any time.";
+  }
+
   root.Lab = {
     money: money, moneyShort: moneyShort, num: num, pct: pct, esc: esc,
     load: load, save: save, barChart: barChart, hbarChart: hbarChart, legend: legend,
-    csv: csv, readNum: readNum, navToggle: navToggle, niceMax: niceMax
+    csv: csv, readNum: readNum, navToggle: navToggle, niceMax: niceMax,
+    readShared: readShared, toolbar: toolbar, sharedBanner: sharedBanner, b64urlEncode: b64urlEncode, b64urlDecode: b64urlDecode
   };
 })(typeof window !== "undefined" ? window : globalThis);

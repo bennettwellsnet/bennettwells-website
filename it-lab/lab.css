@@ -327,10 +327,33 @@ table.grid tfoot td { font-weight: 700; background: #f8fafc; }
   .lab-hero { padding-top: 100px; }
 }
 
+.share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
+.share-msg { font-size: 0.8rem; color: var(--muted); word-break: break-all; }
+.share-banner {
+  max-width: 1180px;
+  margin: 0 auto 16px;
+  background: #fffbeb;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  border-radius: 6px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+}
+
 @media print {
-  .navbar, .lab-hero, .panel .btn-row, .skip, .method { display: none !important; }
+  @page { margin: 14mm; }
+  body { background: #fff; }
+  .navbar, .skip, .method, .btn-row, .share-bar, .share-banner, .panel, .no-print, .icon-btn, footer, .back-link, .dek { display: none !important; }
+  .lab-hero { background: #fff !important; padding: 0 0 10px; }
+  .lab-hero-bg, .lab-hero-grid { display: none; }
+  .lab-hero h1 { color: var(--navy); font-size: 22pt; margin: 0; }
+  .lab-hero .hero-eyebrow { color: #64748b; }
   .lab { background: #fff; padding: 0; }
-  .layout { grid-template-columns: 1fr; }
+  .layout, .layout.wide { grid-template-columns: 1fr; margin: 0; gap: 10px; }
+  .verdict { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .card, .stat { break-inside: avoid; box-shadow: none; }
+  .stat, .pill, .score, .chart { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  input, select { border: 0 !important; padding: 0 !important; background: transparent !important; -webkit-appearance: none; appearance: none; }
 }
 
 .sr-only {
