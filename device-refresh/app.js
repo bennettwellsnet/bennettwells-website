@@ -1,0 +1,172 @@
+/* Device Refresh Planner: the page. */
+(function () {
+  "use strict";
+  var D = window.DeviceRefresh, L = window.Lab;
+  var KEY = "bw.deviceRefresh.v1";
+  var COLORS = { "Windows laptop": "#1a3560", "Mac laptop": "#c9a84c", "Desktop": "#64748b", "Other": "#0f766e" };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var saved = L.load(KEY, null);
+  var fleet = saved && Array.isArray(saved.fleet) ? saved.fleet.map(D.clean) : D.DEMO.map(D.clean);
+  var inputs = ["start", "years", "inflation", "labor", "cap"];
+  if (saved && saved.settings) inputs.forEach(function (k) { if (saved.settings[k] != null) $(k).value = saved.settings[k]; });
+
+  function settings() {
+    return {
+      start: L.readNum($("start"), 2027),
+      years: L.readNum($("years"), 5),
+      inflation: L.readNum($("inflation"), 0) / 100,
+      labor: L.readNum($("labor"), 0),
+      cap: L.readNum($("cap"), 0)
+    };
+  }
+
+  function persist() {
+    var s = {};
+    inputs.forEach(function (k) { s[k] = $(k).value; });
+    L.save(KEY, { fleet: fleet, settings: s });
+  }
+
+  function renderFleet() {
+    var tb = $("fleetTable").querySelector("tbody");
+    tb.textContent = "";
+    fleet.forEach(function (r, i) {
+      var tr = document.createElement("tr");
+      tr.innerHTML =
+        '<td><input class="name" type="text" data-k="name" maxlength="80" aria-label="Group name"></td>' +
+        '<td><select data-k="type" aria-label="Device type">' + D.TYPES.map(function (t) { return "<option>" + t + "</option>"; }).join("") + "</select></td>" +
+        '<td class="num"><input type="number" data-k="count" min="0" max="100000" step="1" aria-label="Devices"></td>' +
+        '<td class="num"><input type="number" data-k="year" min="1990" max="2100" step="1" aria-label="Year bought"></td>' +
+        '<td class="num"><input type="number" data-k="cost" min="0" max="100000" step="25" aria-label="Unit cost"></td>' +
+        '<td class="num"><input type="number" data-k="warranty" min="0" max="10" step="1" aria-label="Warranty years"></td>' +
+        '<td class="num"><input type="number" data-k="cycle" min="1" max="15" step="1" aria-label="Refresh cycle years"></td>' +
+        '<td><button type="button" class="icon-btn" aria-label="Remove this group" title="Remove">&times;</button></td>';
+      tr.querySelectorAll("[data-k]").forEach(function (inp) {
+        inp.value = r[inp.getAttribute("data-k")];
+        inp.addEventListener("input", function () {
+          var k = inp.getAttribute("data-k");
+          r[k] = k === "name" || k === "type" ? inp.value : Number(inp.value);
+          update();
+        });
+        inp.addEventListener("change", function () { Object.assign(r, D.clean(r)); persist(); });
+      });
+      tr.querySelector(".icon-btn").addEventListener("click", function () {
+        fleet.splice(i, 1);
+        renderFleet();
+        update();
+      });
+      tb.appendChild(tr);
+    });
+  }
+
+  function riskPill(y, inService) {
+    var share = inService ? y.outOfWarranty / inService : 0;
+    if (y.backlog > 0 || share > 0.3) return '<span class="pill bad">High</span>';
+    if (share > 0.15) return '<span class="pill warn">Watch</span>';
+    return '<span class="pill ok">Low</span>';
+  }
+
+  var last = null;
+
+  function update() {
+    var s = settings();
+    var p = D.plan(fleet, s);
+    var flat = D.levelBudget(fleet, s, 5000);
+    last = { p: p, s: s, flat: flat };
+    var devices = fleet.reduce(function (a, r) { return a + (Number(r.count) || 0); }, 0);
+    $("fleetTotal").textContent = L.num(devices);
+
+    var first = p.years[0];
+    var endYear = s.start + p.years.length - 1;
+    if (devices === 0) {
+      $("verdictHead").textContent = "Add some devices to start the forecast.";
+      $("verdictText").textContent = "";
+    } else {
+      $("verdictHead").textContent = first.year + " refresh: " + L.money(first.cost) + " for " + L.num(first.units) + " devices";
+      var txt = "The peak year is " + p.peak.year + " at " + L.money(p.peak.cost) + ". Over " + p.years.length + " years the plan costs " + L.money(p.total) + ". ";
+      txt += flat > 0 ? "A flat budget of " + L.money(flat) + " a year keeps the fleet current through " + endYear + "." : "Nothing comes due in this window.";
+      if (s.cap > 0) {
+        txt += p.backlogEnd > 0
+          ? " Your cap of " + L.money(s.cap) + " leaves " + L.num(p.backlogEnd) + " devices past their cycle at the end of " + endYear + "."
+          : " Your cap of " + L.money(s.cap) + " clears every due device by " + endYear + ".";
+      }
+      $("verdictText").textContent = txt;
+    }
+
+    var oowFirst = first.inService ? first.outOfWarranty / first.inService : 0;
+    $("stats").innerHTML = [
+      ["Devices", L.num(devices), "in the fleet", ""],
+      ["Next year", L.moneyShort(first.cost), L.num(first.units) + " devices", ""],
+      ["Peak year", String(p.peak.year), L.moneyShort(p.peak.cost), p.peak.cost > 1.5 * (p.total / p.years.length) ? "warn" : ""],
+      ["Level budget", L.moneyShort(flat), "per year", ""],
+      ["Out of warranty", L.pct(oowFirst), "in " + first.year + " after refresh", oowFirst > 0.3 ? "bad" : oowFirst > 0.15 ? "warn" : "good"]
+    ].map(function (t) {
+      return '<div class="stat ' + t[3] + '"><div class="k">' + t[0] + '</div><div class="v">' + L.esc(t[1]) + '</div><div class="s">' + L.esc(t[2]) + "</div></div>";
+    }).join("");
+
+    var labels = p.years.map(function (y) { return String(y.year); });
+    var series = D.TYPES.map(function (t) {
+      return { name: t, color: COLORS[t], values: p.years.map(function (y) { return y.byType[t].cost; }) };
+    }).filter(function (se) { return se.values.some(function (v) { return v > 0; }); });
+    var line = s.cap > 0 ? { name: "Budget cap", color: "#b91c1c", values: p.years.map(function () { return s.cap; }) }
+      : flat > 0 ? { name: "Level budget", color: "#b91c1c", values: p.years.map(function () { return flat; }) } : null;
+    L.barChart($("costChart"), { labels: labels, series: series, line: line });
+    L.legend($("costLegend"), series.map(function (se) { return { name: se.name, color: se.color }; })
+      .concat(line ? [{ name: line.name + " (dashed)", color: line.color }] : []));
+
+    var tb = $("yearTable").querySelector("tbody");
+    tb.innerHTML = p.years.map(function (y) {
+      return "<tr><td>" + y.year + '</td><td class="num">' + L.num(y.units) + '</td><td class="num">' + L.money(y.cost) +
+        '</td><td class="num">' + L.num(y.backlog) + '</td><td class="num">' + L.num(y.outOfWarranty) + "</td><td>" + riskPill(y, y.inService) + "</td></tr>";
+    }).join("") + '<tr><td><strong>Total</strong></td><td class="num"><strong>' + L.num(p.years.reduce(function (a, y) { return a + y.units; }, 0)) +
+      '</strong></td><td class="num"><strong>' + L.money(p.total) + "</strong></td><td></td><td></td><td></td></tr>";
+
+    var ages = D.ageProfile(fleet, s.start);
+    L.barChart($("ageChart"), {
+      labels: ages.map(function (a) { return a.age + (a.age === 1 ? " yr" : " yrs"); }),
+      series: [
+        { name: "Under warranty", color: "#10b981", values: ages.map(function (a) { return a.covered; }) },
+        { name: "Warranty expired", color: "#ef4444", values: ages.map(function (a) { return a.expired; }) }
+      ],
+      format: function (v) { return L.num(Math.round(v)); },
+      height: 220
+    });
+    L.legend($("ageLegend"), [{ name: "Under warranty", color: "#10b981" }, { name: "Warranty expired", color: "#ef4444" }]);
+    persist();
+  }
+
+  inputs.forEach(function (k) { $(k).addEventListener("input", update); });
+  $("useLevel").addEventListener("click", function () {
+    $("cap").value = last ? last.flat : 0;
+    update();
+  });
+  $("clearCap").addEventListener("click", function () { $("cap").value = 0; update(); });
+  $("addRow").addEventListener("click", function () {
+    var y = settings().start - 1;
+    fleet.push(D.clean({ name: "New group", type: "Windows laptop", count: 25, year: y, cost: 1300, warranty: 3, cycle: 4 }));
+    renderFleet();
+    update();
+    var rows = $("fleetTable").querySelectorAll("tbody tr");
+    rows[rows.length - 1].querySelector("input").focus();
+  });
+  $("resetDemo").addEventListener("click", function () {
+    fleet = D.DEMO.map(D.clean);
+    renderFleet();
+    update();
+    $("status").textContent = "Demo fleet restored.";
+  });
+  $("exportCsv").addEventListener("click", function () {
+    if (!last) return;
+    var rows = [["Year", "Devices replaced", "Cost", "Backlog after", "Out of warranty"]];
+    last.p.years.forEach(function (y) { rows.push([y.year, y.units, Math.round(y.cost), y.backlog, y.outOfWarranty]); });
+    rows.push([]);
+    rows.push(["Group", "Type", "Devices", "Bought", "Unit cost", "Warranty", "Cycle"]);
+    fleet.forEach(function (r) { rows.push([r.name, r.type, r.count, r.year, r.cost, r.warranty, r.cycle]); });
+    L.csv("device-refresh-plan.csv", rows);
+    $("status").textContent = "Plan downloaded.";
+  });
+
+  L.navToggle();
+  renderFleet();
+  update();
+})();
