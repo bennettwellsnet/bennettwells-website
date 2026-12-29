@@ -325,6 +325,22 @@ table.grid tfoot td { font-weight: 700; background: #f8fafc; }
 @media (max-width: 900px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
   .lab-hero { padding-top: 100px; }
+  /* Results first on phones and tablets; the inputs follow. */
+  .layout > .output { order: -1; }
+}
+
+@media (max-width: 640px) {
+  .lab { padding: 18px 14px 56px; }
+  .lab-hero { padding: 92px 18px 28px; }
+  .dek { font-size: 0.95rem; }
+  .card, .panel { padding: 18px 16px; }
+  .verdict { padding: 20px 18px; }
+  .stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat .v { font-size: 1.25rem; }
+  /* Keep chart labels readable: charts scroll sideways instead of shrinking. */
+  .chart-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .chart { min-width: 540px; }
+  .field-row { gap: 8px; }
 }
 
 .share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
