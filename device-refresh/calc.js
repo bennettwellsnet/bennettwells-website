@@ -47,6 +47,7 @@
     var start = Math.round(s.start), span = Math.max(1, Math.min(10, Math.round(s.years)));
     var infl = Number(s.inflation) || 0, labor = Math.max(0, Number(s.labor) || 0);
     var cap = Math.max(0, Number(s.cap) || 0);
+    var resale = Math.max(0, Math.min(0.9, Number(s.resale) || 0));
 
     var cohorts = [];
     fleet.forEach(function (r, i) { if (r.count > 0) cohorts.push({ row: i, units: r.count, bought: r.year }); });
@@ -61,7 +62,7 @@
       var due = cohorts.filter(function (c) { return c.units > 0 && c.bought + fleet[c.row].cycle <= y; });
       due.sort(function (a, b) { return a.bought - b.bought || a.row - b.row; });
 
-      var spent = 0, units = 0, fresh = [];
+      var spent = 0, units = 0, fresh = [], credit = 0;
       for (var d = 0; d < due.length; d++) {
         var c = due[d], r = fleet[c.row];
         var each = r.cost * factor + labor;
@@ -74,6 +75,7 @@
         if (take > 0) {
           c.units -= take;
           spent += take * each;
+          credit += take * r.cost * resale; // buyback on the retired devices, at today's price
           units += take;
           byType[r.type].units += take;
           byType[r.type].cost += take * each;
@@ -90,12 +92,13 @@
         if (y >= c.bought + r.warranty) oow += c.units;
       });
 
-      out.push({ year: y, units: units, cost: spent, byType: byType, backlog: backlog, outOfWarranty: oow, inService: inService });
+      out.push({ year: y, units: units, cost: spent, credit: credit, net: spent - credit, byType: byType, backlog: backlog, outOfWarranty: oow, inService: inService });
     }
 
     var total = out.reduce(function (s2, o) { return s2 + o.cost; }, 0);
+    var credits = out.reduce(function (s2, o) { return s2 + o.credit; }, 0);
     var peak = out.reduce(function (p, o) { return o.cost > p.cost ? o : p; }, out[0]);
-    return { years: out, total: total, peak: peak, backlogEnd: out[out.length - 1].backlog, fleet: fleet };
+    return { years: out, total: total, credits: credits, net: total - credits, peak: peak, backlogEnd: out[out.length - 1].backlog, fleet: fleet };
   }
 
   /* Smallest flat yearly budget (rounded up to $step) that leaves no backlog at the end of the horizon. */
@@ -180,7 +183,43 @@
     return { fleet: fleet, used: used, skipped: skipped, columns: col, dateColumn: dateCol };
   }
 
-  var api = { TYPE_DEFAULTS: TYPE_DEFAULTS, fromInventory: fromInventory, TYPES: TYPES, DEMO: DEMO, clean: clean, plan: plan, levelBudget: levelBudget, ageProfile: ageProfile };
+
+  /* Same plan with every refresh cycle shifted by each delta (for example -1, 0, +1). */
+  function compareCycles(fleetIn, s, deltas) {
+    return deltas.map(function (d) {
+      var f = fleetIn.map(function (r) { var c = clean(r); c.cycle = Math.max(1, c.cycle + d); return c; });
+      var p = plan(f, s);
+      var last = p.years[p.years.length - 1];
+      return {
+        delta: d, total: p.total, net: p.net, avg: p.total / p.years.length,
+        lastOow: last.outOfWarranty, lastShare: last.inService ? last.outOfWarranty / last.inService : 0,
+        peak: p.peak, level: levelBudget(f, s, 5000)
+      };
+    });
+  }
+
+  /* Per device type: owning cost per year of use against leasing for the same cycle. rate = share of price per month. */
+  function leaseVsBuy(fleetIn, s) {
+    var resale = Math.max(0, Math.min(0.9, Number(s.resale) || 0));
+    var rate = Math.max(0, Number(s.leaseRate) || 0);
+    var labor = Math.max(0, Number(s.labor) || 0);
+    var by = {};
+    fleetIn.map(clean).forEach(function (r) {
+      if (!r.count) return;
+      if (!by[r.type]) by[r.type] = { type: r.type, count: 0, cost: 0, cycle: 0 };
+      var b = by[r.type];
+      b.cost += r.cost * r.count; b.cycle += r.cycle * r.count; b.count += r.count;
+    });
+    return TYPES.filter(function (t) { return by[t]; }).map(function (t) {
+      var b = by[t], price = b.cost / b.count, cycle = b.cycle / b.count;
+      var buyYear = (price + labor - price * resale) / cycle;
+      var leaseYear = price * rate * 12 + labor / cycle;
+      return { type: t, count: b.count, price: price, cycle: cycle, buyYear: buyYear, leaseYear: leaseYear,
+        fleetDiff: (leaseYear - buyYear) * b.count, cheaper: leaseYear < buyYear ? "Lease" : "Buy" };
+    });
+  }
+
+  var api = { compareCycles: compareCycles, leaseVsBuy: leaseVsBuy, TYPE_DEFAULTS: TYPE_DEFAULTS, fromInventory: fromInventory, TYPES: TYPES, DEMO: DEMO, clean: clean, plan: plan, levelBudget: levelBudget, ageProfile: ageProfile };
   root.DeviceRefresh = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

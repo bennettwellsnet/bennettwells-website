@@ -9,7 +9,7 @@
   var shared = L.readShared();
   var saved = shared || L.load(KEY, null);
   var fleet = saved && Array.isArray(saved.fleet) ? saved.fleet.map(D.clean) : D.DEMO.map(D.clean);
-  var inputs = ["start", "years", "inflation", "labor", "cap"];
+  var inputs = ["start", "years", "inflation", "labor", "cap", "resale", "leaseRate"];
   if (saved && saved.settings) inputs.forEach(function (k) { if (saved.settings[k] != null) $(k).value = saved.settings[k]; });
 
   function settings() {
@@ -18,7 +18,9 @@
       years: L.readNum($("years"), 5),
       inflation: L.readNum($("inflation"), 0) / 100,
       labor: L.readNum($("labor"), 0),
-      cap: L.readNum($("cap"), 0)
+      cap: L.readNum($("cap"), 0),
+      resale: L.readNum($("resale"), 0) / 100,
+      leaseRate: L.readNum($("leaseRate"), 0) / 100
     };
   }
 
@@ -85,6 +87,7 @@
     } else {
       $("verdictHead").textContent = first.year + " refresh: " + L.money(first.cost) + " for " + L.num(first.units) + " devices";
       var txt = "The peak year is " + p.peak.year + " at " + L.money(p.peak.cost) + ". Over " + p.years.length + " years the plan costs " + L.money(p.total) + ". ";
+      if (p.credits > 0) txt += "Buyback returns " + L.money(p.credits) + ". ";
       txt += flat > 0 ? "A flat budget of " + L.money(flat) + " a year keeps the fleet current through " + endYear + "." : "Nothing comes due in this window.";
       if (s.cap > 0) {
         txt += p.backlogEnd > 0
@@ -118,9 +121,24 @@
     var tb = $("yearTable").querySelector("tbody");
     tb.innerHTML = p.years.map(function (y) {
       return "<tr><td>" + y.year + '</td><td class="num">' + L.num(y.units) + '</td><td class="num">' + L.money(y.cost) +
-        '</td><td class="num">' + L.num(y.backlog) + '</td><td class="num">' + L.num(y.outOfWarranty) + "</td><td>" + riskPill(y, y.inService) + "</td></tr>";
+        '</td><td class="num">' + (y.credit ? "-" + L.money(y.credit) : "$0") + '</td><td class="num">' + L.num(y.backlog) + '</td><td class="num">' + L.num(y.outOfWarranty) + "</td><td>" + riskPill(y, y.inService) + "</td></tr>";
     }).join("") + '<tr><td><strong>Total</strong></td><td class="num"><strong>' + L.num(p.years.reduce(function (a, y) { return a + y.units; }, 0)) +
-      '</strong></td><td class="num"><strong>' + L.money(p.total) + "</strong></td><td></td><td></td><td></td></tr>";
+      '</strong></td><td class="num"><strong>' + L.money(p.total) + '</strong></td><td class="num"><strong>' + (p.credits ? "-" + L.money(p.credits) : "$0") + "</strong></td><td></td><td></td><td></td></tr>";
+
+    var cyc = D.compareCycles(fleet, s, [-1, 0, 1, 2]);
+    $("cycleTable").querySelector("tbody").innerHTML = cyc.map(function (c) {
+      var label = c.delta === 0 ? "As entered" : (c.delta > 0 ? "+" : "") + c.delta + (Math.abs(c.delta) === 1 ? " year" : " years");
+      var cls = c.lastShare > 0.3 ? "bad" : c.lastShare > 0.15 ? "warn" : "ok";
+      return "<tr" + (c.delta === 0 ? ' class="current"' : "") + "><td>" + label + '</td><td class="num">' + L.money(c.total) + '</td><td class="num">' + L.money(c.avg) +
+        '</td><td class="num">' + L.money(c.level) + '</td><td class="num"><span class="pill ' + cls + '">' + L.num(c.lastOow) + " (" + L.pct(c.lastShare) + ")</span></td></tr>";
+    }).join("");
+
+    var lb = D.leaseVsBuy(fleet, s);
+    $("leaseTable").querySelector("tbody").innerHTML = lb.map(function (x) {
+      return "<tr><td>" + x.type + '</td><td class="num">' + L.num(x.count) + '</td><td class="num">' + L.money(x.price) + '</td><td class="num">' + L.money(x.buyYear) +
+        '</td><td class="num">' + L.money(x.leaseYear) + '</td><td><span class="pill ' + (x.cheaper === "Buy" ? "info" : "ok") + '">' + x.cheaper + '</span></td><td class="num">' +
+        L.money(Math.abs(x.fleetDiff)) + "</td></tr>";
+    }).join("") || '<tr><td colspan="7" class="empty">No devices.</td></tr>';
 
     var ages = D.ageProfile(fleet, s.start);
     L.barChart($("ageChart"), {

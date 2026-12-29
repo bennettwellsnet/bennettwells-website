@@ -67,6 +67,11 @@
 <div class="field"><label for="labor">Deploy cost per device ($)</label><input id="labor" type="number" min="0" max="2000" step="5" value="75"></div>
 </div>
 <p class="hint">Deploy cost covers imaging or Autopilot and Apple setup time, shipping, data moves and disposal.</p>
+<div class="field-row">
+<div class="field"><label for="resale">Resale or buyback (% of price)</label><input id="resale" type="number" min="0" max="90" step="1" value="10"></div>
+<div class="field"><label for="leaseRate">Lease rate (% of price / month)</label><input id="leaseRate" type="number" min="0" max="10" step="0.1" value="2.9"></div>
+</div>
+<p class="hint">Buyback is credited when old devices are retired. The lease rate is only used for the lease comparison.</p>
 </fieldset>
 
 <fieldset>
@@ -100,11 +105,33 @@
 <h3>Year by year</h3>
 <div class="table-wrap">
 <table class="grid" id="yearTable">
-<thead><tr><th>Year</th><th class="num">Devices replaced</th><th class="num">Cost</th><th class="num">Backlog after</th><th class="num">Out of warranty</th><th>Risk</th></tr></thead>
+<thead><tr><th>Year</th><th class="num">Devices replaced</th><th class="num">Cost</th><th class="num">Buyback</th><th class="num">Backlog after</th><th class="num">Out of warranty</th><th>Risk</th></tr></thead>
 <tbody></tbody>
 </table>
 </div>
 <p class="note">Out of warranty counts devices still in service that year after the refresh. Backlog counts devices past their refresh cycle that the budget did not cover.</p>
+</div>
+
+<div class="card">
+<h3>Keep devices longer or shorter?</h3>
+<div class="table-wrap">
+<table class="grid" id="cycleTable">
+<thead><tr><th>Refresh cycles</th><th class="num">Plan cost</th><th class="num">Per year</th><th class="num">Level budget</th><th class="num">Out of warranty, last year</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="note">Each row shifts every group's cycle by a year. Longer cycles save money now and leave more devices out of warranty later.</p>
+</div>
+
+<div class="card">
+<h3>Buy or lease?</h3>
+<div class="table-wrap">
+<table class="grid" id="leaseTable">
+<thead><tr><th>Type</th><th class="num">Devices</th><th class="num">Avg price</th><th class="num">Buy / device / yr</th><th class="num">Lease / device / yr</th><th>Cheaper</th><th class="num">Fleet gap / yr</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="note">Buy = (price + deploy − buyback) ÷ cycle. Lease = price × lease rate × 12 + deploy ÷ cycle, for a lease as long as the cycle. Leases also spread cost evenly and often bundle the return logistics.</p>
 </div>
 
 <div class="card">
