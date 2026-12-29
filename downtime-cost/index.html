@@ -91,16 +91,27 @@
 </div>
 <p class="note">Savings at target is the yearly loss avoided if the system recovered within its tier's RTO and RPO.</p>
 </div>
+<div class="card">
+<h3>Dependencies and restore tests</h3>
+<div class="table-wrap">
+<table class="grid" id="depTable">
+<thead><tr><th>System</th><th class="num">Takes down</th><th class="num">Blast / hour</th><th>Meets RTO?</th><th>Last test</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="note">Blast per hour adds the hourly cost of every system that stops when this one does. A system cannot come back faster than the slowest thing it depends on.</p>
+</div>
 </section>
 </div>
 
 <div class="layout wide">
 <div class="card">
 <h2>The systems</h2>
-<p class="lead">Incidents per year can be a fraction: 0.5 means once every two years. Data loss is the cost of each hour of lost data, such as re-keying orders.</p>
+<p class="lead">Incidents per year can be a fraction: 0.5 means once every two years. Data loss is the cost of each hour of lost data, such as re-keying orders. Depends on takes other system names, separated by commas.</p>
+<datalist id="sysNames"></datalist>
 <div class="table-wrap">
 <table class="grid" id="sysTable">
-<thead><tr><th>System</th><th class="num">Users</th><th class="num">Work lost %</th><th class="num">Revenue / hr</th><th class="num">RTO (hrs)</th><th class="num">RPO (hrs)</th><th class="num">Real recovery (hrs)</th><th class="num">Incidents / yr</th><th class="num">Data loss / hr</th><th class="num">DR spend / yr</th><th><span class="sr-only">Remove</span></th></tr></thead>
+<thead><tr><th>System</th><th class="num">Users</th><th class="num">Work lost %</th><th class="num">Revenue / hr</th><th class="num">RTO (hrs)</th><th class="num">RPO (hrs)</th><th class="num">Real recovery (hrs)</th><th class="num">Incidents / yr</th><th class="num">Data loss / hr</th><th class="num">DR spend / yr</th><th>Depends on</th><th>Last restore test</th><th><span class="sr-only">Remove</span></th></tr></thead>
 <tbody></tbody>
 </table>
 </div>
