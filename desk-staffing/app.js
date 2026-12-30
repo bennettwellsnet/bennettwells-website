@@ -117,6 +117,7 @@
           : "The shift plan and the workload agree.")
       : "";
 
+    window.LabLinks.render($("related"), "desk-staffing", {});
     var s = p.s, total = p.workHours || 1;
     var rows = [
       ["Phone", s.phone.volume, s.phone.volume * s.phone.aht / 60],
@@ -129,7 +130,15 @@
   }
 
   FIELDS.forEach(function (f) { $(f).addEventListener(f === "profile" ? "change" : "input", function () { if (f === "profile" || f === "hours" || f === "open") renderCustom(); update(); }); });
-  $("resetDemo").addEventListener("click", function () { custom = []; fill(S.DEMO); renderCustom(); update(); });
+  window.LabCompany.bar($("demoBar"), {
+    tool: "desk-staffing",
+    clear: function () {
+      var blank = JSON.parse(JSON.stringify(S.DEMO));
+      blank.phone.volume = 0; blank.chat.volume = 0; blank.tickets.volume = 0; blank.current = 0; blank.deflect = 0;
+      custom = []; fill(blank); renderCustom(); update();
+    },
+    demo: function () { custom = []; fill(S.DEMO); renderCustom(); update(); }
+  });
   L.navToggle();
   L.sharedBanner($("shareBanner"), !!shared);
   L.toolbar($("shareBar"), read);

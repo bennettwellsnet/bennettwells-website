@@ -48,6 +48,7 @@
 
 <main class="lab">
 <p class="share-banner" id="shareBanner" hidden></p>
+<div id="demoBar"></div>
 <div class="layout">
 <form id="editor" class="panel" autocomplete="off">
 <h2 id="editorTitle">Add a tool</h2>
@@ -97,7 +98,6 @@
 <div id="list"></div>
 <div class="btn-row">
 <button type="button" class="btn small ghost" id="exportCsv">Download the register (CSV)</button>
-<button type="button" class="btn small ghost" id="resetDemo">Reset to demo register</button>
 </div>
 <p class="status" id="status" role="status"></p>
 </div>
@@ -132,6 +132,8 @@
 </div>
 
 <div class="layout wide">
+<div class="card" id="related"></div>
+
 <details class="card method">
 <summary>How the score works</summary>
 <div class="method-body">
@@ -154,6 +156,10 @@
 
 <script src="/it-lab/lab.js"></script>
 <script src="/ai-register/calc.js"></script>
+<script src="/it-lab/company.js"></script>
+<script src="/it-lab/links.js"></script>
+<script src="/m365-licenses/calc.js"></script>
+<script src="/downtime-cost/calc.js"></script>
 <script src="/ai-register/app.js"></script>
 </body>
 </html>

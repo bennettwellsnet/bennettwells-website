@@ -48,6 +48,7 @@
 
 <main class="lab">
 <p class="share-banner" id="shareBanner" hidden></p>
+<div id="demoBar"></div>
 <div class="layout">
 <div>
 <form id="newReq" class="panel" autocomplete="off">
@@ -112,7 +113,6 @@
 <div id="board"></div>
 <div class="btn-row">
 <button type="button" class="btn small ghost" id="exportCsv">Download the audit log (CSV)</button>
-<button type="button" class="btn small ghost" id="resetDemo">Reset to demo board</button>
 </div>
 <p class="status" id="status" role="status"></p>
 </div>
@@ -120,6 +120,8 @@
 </div>
 
 <div class="layout wide">
+<div class="card" id="related"></div>
+
 <details class="card method">
 <summary>How it works</summary>
 <div class="method-body">
@@ -144,6 +146,10 @@
 
 <script src="/it-lab/lab.js"></script>
 <script src="/jml-tracker/calc.js"></script>
+<script src="/it-lab/company.js"></script>
+<script src="/it-lab/links.js"></script>
+<script src="/m365-licenses/calc.js"></script>
+<script src="/device-refresh/calc.js"></script>
 <script src="/jml-tracker/app.js"></script>
 </body>
 </html>

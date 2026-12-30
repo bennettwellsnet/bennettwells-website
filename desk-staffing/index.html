@@ -47,6 +47,7 @@
 
 <main class="lab">
 <p class="share-banner" id="shareBanner" hidden></p>
+<div id="demoBar"></div>
 <div class="layout">
 <form id="settings" class="panel" autocomplete="off">
 <h2>The desk</h2>
@@ -114,7 +115,7 @@
 <div class="field"><label for="deflect">Contacts deflected (%)</label><input id="deflect" type="number" min="0" max="90" step="1"></div>
 <p class="hint">Password reset, a knowledge base and automated requests take work off the desk. 10% to 25% is a realistic first goal.</p>
 </fieldset>
-<div class="btn-row"><button type="button" class="btn small ghost" id="resetDemo">Reset to demo desk</button></div>
+
 </form>
 
 <section class="output" aria-live="polite">
@@ -157,6 +158,8 @@
 </div>
 
 <div class="layout wide">
+<div class="card" id="related"></div>
+
 <details class="card method">
 <summary>How the math works</summary>
 <div class="method-body">
@@ -181,6 +184,10 @@
 
 <script src="/it-lab/lab.js"></script>
 <script src="/desk-staffing/calc.js"></script>
+<script src="/it-lab/company.js"></script>
+<script src="/it-lab/links.js"></script>
+<script src="/jml-tracker/calc.js"></script>
+<script src="/device-refresh/calc.js"></script>
 <script src="/desk-staffing/app.js"></script>
 </body>
 </html>

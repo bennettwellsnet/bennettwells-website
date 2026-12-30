@@ -47,6 +47,7 @@
 
 <main class="lab">
 <p class="share-banner" id="shareBanner" hidden></p>
+<div id="demoBar"></div>
 <div class="layout">
 <form id="settings" class="panel" autocomplete="off">
 <h2>The rules</h2>
@@ -105,7 +106,6 @@
 <div class="btn-row">
 <button type="button" class="btn small" id="addRow">Add a license</button>
 <button type="button" class="btn small ghost" id="exportCsv">Download the findings (CSV)</button>
-<button type="button" class="btn small ghost" id="resetDemo">Reset to demo licenses</button>
 </div>
 <p class="status" id="status" role="status"></p>
 </div>
@@ -143,6 +143,8 @@
 <div class="btn-row"><button type="button" class="btn small ghost" id="reclaimCsv">Download the reclaim list (CSV)</button><button type="button" class="btn small ghost" id="reclaimClear">Clear the list</button></div>
 </div>
 
+<div class="card" id="related"></div>
+
 <details class="card method">
 <summary>How the math works</summary>
 <div class="method-body">
@@ -168,6 +170,10 @@
 <script src="/it-lab/lab.js"></script>
 <script src="/it-lab/csv.js"></script>
 <script src="/m365-licenses/calc.js"></script>
+<script src="/it-lab/company.js"></script>
+<script src="/it-lab/links.js"></script>
+<script src="/jml-tracker/calc.js"></script>
+<script src="/ai-register/calc.js"></script>
 <script src="/m365-licenses/app.js"></script>
 </body>
 </html>
