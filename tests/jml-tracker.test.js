@@ -76,3 +76,17 @@ test("trend covers six months and improves in the demo", () => {
   assert.ok(rates.length >= 5);
   assert.ok(rates[rates.length - 2] >= rates[0]);
 });
+
+test("demo plan matches 15% turnover and 18% hiring, with hiring in waves", () => {
+  const P = J.DEMO_PLAN;
+  const sum = (a) => a.reduce((x, y) => x + y, 0);
+  assert.equal(sum(P.leavers), Math.round(P.people * P.turnover));
+  assert.equal(sum(P.hires), Math.round(P.people * P.hiring));
+  const summer = P.hires[5] + P.hires[6] + P.hires[7], fall = P.hires[9] + P.hires[10] + P.hires[11];
+  assert.ok(summer > 2.5 * fall);
+  assert.ok(Math.max(...P.leavers) - Math.min(...P.leavers) <= 6); // leavers are steady
+  const now = Date.parse("2026-12-29T20:00:00");
+  const v = J.volume(J.demo(now), now);
+  assert.equal(v.length, 9);
+  assert.equal(v[0].Joiner, P.hires[6]); // July
+});
