@@ -21,7 +21,9 @@
       var J = root.JML;
       if (!J) return null;
       var s = saved("jml-tracker");
-      var reqs = Array.isArray(s) ? s : s && Array.isArray(s.reqs) ? s.reqs : J.demo(Date.now());
+      var reqs = Array.isArray(s) ? s : s && Array.isArray(s.reqs) ? s.reqs : null;
+      if (C.getMode("jml-tracker") === "demo" && !(s && s.demoVersion === J.DEMO_VERSION)) reqs = null;
+      if (!reqs) reqs = J.demo(Date.now());
       var tpls = J.cleanTemplates(s && !Array.isArray(s) && s.templates ? s.templates : null);
       return { reqs: reqs, tpls: tpls, J: J };
     },

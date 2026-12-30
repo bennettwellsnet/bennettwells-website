@@ -13,6 +13,9 @@
   var saved = shared || L.load(KEY, null);
   // Older saves were a bare array of requests; newer ones carry custom checklists too.
   var savedReqs = Array.isArray(saved) ? saved : saved && Array.isArray(saved.reqs) ? saved.reqs : null;
+  // A saved copy of an older demo is replaced by the current one; the visitor's own data never is.
+  var inDemo = !window.LabCompany || window.LabCompany.getMode("jml-tracker") === "demo";
+  if (!shared && inDemo && savedReqs && !(saved && saved.demoVersion === J.DEMO_VERSION)) savedReqs = null;
   var tpls = J.cleanTemplates(saved && !Array.isArray(saved) && saved.templates ? saved.templates : null);
   var editing = false;
   var reqs = savedReqs ? savedReqs.filter(valid) : J.demo(Date.now());
@@ -20,7 +23,10 @@
   var PAGE = 20, shown = PAGE;
 
   function valid(r) { return r && J.TEMPLATES[r.type] && !isNaN(Date.parse(r.effective)) && typeof r.name === "string"; }
-  function persist() { L.save(KEY, { reqs: reqs, templates: tpls }); }
+  function persist() {
+    var demoNow = !window.LabCompany || window.LabCompany.getMode("jml-tracker") === "demo";
+    L.save(KEY, { reqs: reqs, templates: tpls, demoVersion: demoNow ? J.DEMO_VERSION : null });
+  }
 
   function fmt(ms) {
     return new Date(ms).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -104,7 +110,7 @@
       head = s.findings.length
         ? s.findings.length + (s.findings.length === 1 ? " audit finding" : " audit findings") + " and " + s.totals.overdue + " overdue " + (s.totals.overdue === 1 ? "task" : "tasks")
         : s.totals.overdue ? s.totals.overdue + " overdue " + (s.totals.overdue === 1 ? "task" : "tasks") + ", no audit findings" : "Everything is on track";
-      text = L.pct(s.onTimeRate) + " of finished tasks were done on time across " + reqs.length + " requests. ";
+      text = L.pct(s.onTimeRate) + " of finished tasks were done on time across " + reqs.length + (reqs.length === 1 ? " request. " : " requests. ");
       if (s.readyOnDayOne != null) text += L.pct(s.readyOnDayOne) + " of new hires were ready on day one" + (s.avgReadyHours > 0 ? ", and the rest waited " + hours(s.avgReadyHours) + " on average. " : ". ");
       if (s.findings.length) {
         var worst = s.findings.slice().sort(function (a, b) { return b.task.lateBy - a.task.lateBy; })[0];
