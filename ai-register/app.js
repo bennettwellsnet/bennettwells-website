@@ -115,7 +115,13 @@
       list.appendChild(div);
     });
     renderDocs(reg);
+    window.LabLinks.render($("related"), "ai-register", { rows: rows });
     persist();
+  }
+
+  function orgName() {
+    var v = $("orgName").value.trim();
+    return v || (window.LabCompany.getMode("ai-register") === "demo" ? window.LabCompany.COMPANY.name : "");
   }
 
   function renderDocs(reg) {
@@ -128,7 +134,7 @@
       if (worst) sel.value = reg.items.indexOf(worst);
     }
     $("qText").value = rows[sel.value] ? A.questionnaire(rows[sel.value]) : "";
-    $("policyText").value = A.policy(rows, $("orgName").value.trim());
+    $("policyText").value = A.policy(rows, orgName());
     $("mapTable").querySelector("tbody").innerHTML = A.CONTROLS.map(function (c) {
       var missing = reg.items.filter(function (x) { return !x.row[c.id]; }).length;
       return "<tr><td>" + L.esc(c.label) + "</td><td>" + c.nist.join(", ") + "</td><td>" + c.iso.map(L.esc).join("<br>") + '</td><td class="num">' +
@@ -148,11 +154,12 @@
     var idx = Number($("editIndex").value);
     if (idx >= 0 && rows[idx]) { rows[idx] = r; $("formStatus").textContent = r.name + " updated."; }
     else { rows.push(r); $("formStatus").textContent = r.name + " added."; }
+    if (typeof bar !== "undefined") bar.markOwn();
     fillForm(null);
     update();
   });
   $("qTool").addEventListener("change", function () { $("qText").value = rows[this.value] ? A.questionnaire(rows[this.value]) : ""; });
-  $("orgName").addEventListener("input", function () { $("policyText").value = A.policy(rows, this.value.trim()); });
+  $("orgName").addEventListener("input", function () { $("policyText").value = A.policy(rows, orgName()); });
   $("qCopy").addEventListener("click", function () { L.copyText($("qText").value, $("qStatus")); });
   $("pCopy").addEventListener("click", function () { L.copyText($("policyText").value, $("pStatus")); });
   $("qDownload").addEventListener("click", function () {
@@ -161,7 +168,11 @@
   });
   $("pDownload").addEventListener("click", function () { L.download("ai-acceptable-use-policy.md", $("policyText").value, "text/markdown"); });
   $("cancelEdit").addEventListener("click", function () { fillForm(null); $("formStatus").textContent = ""; });
-  $("resetDemo").addEventListener("click", function () { rows = A.DEMO.map(A.clean); fillForm(null); update(); $("status").textContent = "Demo register restored."; });
+  var bar = window.LabCompany.bar($("demoBar"), {
+    tool: "ai-register",
+    clear: function () { rows = []; fillForm(null); update(); $("status").textContent = "The register is empty. Add the AI tools your people use."; },
+    demo: function () { rows = A.DEMO.map(A.clean); fillForm(null); update(); $("status").textContent = "Demo register loaded."; }
+  });
   $("exportCsv").addEventListener("click", function () {
     var reg = A.register(rows, Date.now());
     var head = ["Tool", "Use", "Status", "Data allowed", "Owner", "Next review", "Seats", "Price per seat per month", "Active users", "Risk score", "Risk level", "Findings"]

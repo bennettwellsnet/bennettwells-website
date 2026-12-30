@@ -110,6 +110,7 @@
         : '<span class="pill ' + (x.testStale ? "bad" : x.testAgeDays > 180 ? "warn" : "ok") + '">' + (x.testAgeDays < 60 ? x.testAgeDays + " days ago" : Math.round(x.testAgeDays / 30) + " months ago") + "</span>";
       return '<tr><td class="label-cell">' + L.esc(x.row.name) + '</td><td class="num">' + x.dependents.length + '</td><td class="num">' + L.money(x.blastPerHour) + "</td><td>" + meet + "</td><td>" + test + "</td></tr>";
     }).join("");
+    window.LabLinks.render($("related"), "downtime-cost", { rows: rows });
     persist();
   }
 
@@ -121,7 +122,11 @@
     var trs = $("sysTable").querySelectorAll("tbody tr");
     trs[trs.length - 1].querySelector("input").focus();
   });
-  $("resetDemo").addEventListener("click", function () { rows = C.DEMO.map(C.clean); renderRows(); update(); $("status").textContent = "Demo systems restored."; });
+  window.LabCompany.bar($("demoBar"), {
+    tool: "downtime-cost",
+    clear: function () { rows = []; renderRows(); update(); $("status").textContent = "No systems yet. Add your key systems below."; },
+    demo: function () { rows = C.DEMO.map(C.clean); renderRows(); update(); $("status").textContent = "Demo systems loaded."; }
+  });
   $("exportCsv").addEventListener("click", function () {
     if (!last) return;
     var out = [["System", "Cost per hour", "Tier", "RTO", "Real recovery", "RPO", "Incidents per year", "Expected yearly loss", "DR spend", "Savings at tier target", "Depends on", "Blast per hour", "Last restore test"]];

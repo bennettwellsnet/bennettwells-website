@@ -152,6 +152,7 @@
     }).join("") : '<p class="empty">No late access removals. This is what an auditor wants to see.</p>';
 
     renderBoard(s, now);
+    window.LabLinks.render($("related"), "jml-tracker", {});
     if (!editing) renderRules();
     persist();
   }
@@ -221,13 +222,18 @@
     var r = { id: "r-" + Date.now().toString(36), name: name.slice(0, 60), dept: $("rDept").value.trim().slice(0, 40), type: $("rType").value, effective: when.toISOString(), done: {} };
     reqs.push(r);
     openIds[r.id] = true;
+    if (typeof bar !== "undefined") bar.markOwn();
     $("rName").value = "";
     $("formStatus").textContent = r.type + " request added for " + r.name + ".";
     update();
   });
   $("fType").addEventListener("change", update);
   $("fOpen").addEventListener("change", update);
-  $("resetDemo").addEventListener("click", function () { reqs = J.demo(Date.now()); openIds = {}; update(); $("status").textContent = "Demo board restored."; });
+  var bar = window.LabCompany.bar($("demoBar"), {
+    tool: "jml-tracker",
+    clear: function () { reqs = []; openIds = {}; update(); $("status").textContent = "The board is empty. Add a request on the left."; },
+    demo: function () { reqs = J.demo(Date.now()); openIds = {}; update(); $("status").textContent = "Demo board loaded."; }
+  });
   $("exportCsv").addEventListener("click", function () {
     var now = Date.now(), rows = [["Person", "Department", "Type", "Effective", "Task", "Owner", "Access removal", "Due", "Done", "Status", "Hours late"]];
     reqs.forEach(function (r) {

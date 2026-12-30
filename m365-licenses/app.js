@@ -142,6 +142,7 @@
         '</td><td class="num">' + L.num(x.inactive) + '</td><td class="num">' + L.num(x.downgrade) + '</td><td><span class="pill ' + cls + '">' + L.pct(x.adoption) +
         '</span></td><td class="num">' + L.money(x.saveAnnual) + "</td></tr>";
     }).join("") + '<tr><td><strong>Total</strong></td><td class="num"><strong>' + L.money(res.annual) + '</strong></td><td></td><td></td><td></td><td></td><td class="num"><strong>' + L.money(res.saveAnnual) + "</strong></td></tr>";
+    window.LabLinks.render($("related"), "m365-licenses", { rows: rows });
     persist();
   }
 
@@ -165,6 +166,7 @@
       var out = M.fromUsage(r.records, r.headers, C, rows, { days: Number($("days").value), fresh: document.querySelector('input[name="importMode"]:checked').value === "fresh" });
       if (out.error) { $("importStatus").textContent = out.error + " Headers seen: " + r.headers.slice(0, 8).join(", ") + "."; return; }
       rows = out.rows;
+      bar.markOwn();
       reclaim = out.noActivityCol ? null : { reference: out.reference, days: out.days, inactive: out.inactive };
       renderRows();
       update();
@@ -202,7 +204,11 @@
     var trs = $("licTable").querySelectorAll("tbody tr");
     trs[trs.length - 1].querySelector("input").focus();
   });
-  $("resetDemo").addEventListener("click", function () { rows = M.DEMO.map(M.clean); renderRows(); update(); $("status").textContent = "Demo licenses restored."; });
+  var bar = window.LabCompany.bar($("demoBar"), {
+    tool: "m365-licenses",
+    clear: function () { rows = []; reclaim = null; $("renewal").value = ""; renderRows(); update(); renderReclaim(); $("status").textContent = "No licenses yet. Import the usage report or add licenses below."; },
+    demo: function () { rows = M.DEMO.map(M.clean); reclaim = null; renderRows(); update(); renderReclaim(); $("status").textContent = "Demo licenses loaded."; }
+  });
   $("exportCsv").addEventListener("click", function () {
     if (!last) return;
     var out = [["License", "Price per month", "Purchased", "Assigned", "Active", "Unassigned waste", "Inactive", "Downgrade", "Move to", "Yearly cost", "Yearly savings"]];

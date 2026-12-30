@@ -151,6 +151,7 @@
       format: function (v) { return L.num(Math.round(v)); },
       height: 220
     });
+    window.LabLinks.render($("related"), "device-refresh", { fleet: fleet, first: devices ? first : null });
     L.legend($("ageLegend"), [{ name: "Under warranty", color: "#10b981" }, { name: "Warranty expired", color: "#ef4444" }]);
     persist();
   }
@@ -169,11 +170,10 @@
     var rows = $("fleetTable").querySelectorAll("tbody tr");
     rows[rows.length - 1].querySelector("input").focus();
   });
-  $("resetDemo").addEventListener("click", function () {
-    fleet = D.DEMO.map(D.clean);
-    renderFleet();
-    update();
-    $("status").textContent = "Demo fleet restored.";
+  var bar = window.LabCompany.bar($("demoBar"), {
+    tool: "device-refresh",
+    clear: function () { fleet = []; renderFleet(); update(); $("status").textContent = "The fleet is empty. Add groups or import an Intune or Jamf export."; },
+    demo: function () { fleet = D.DEMO.map(D.clean); renderFleet(); update(); $("status").textContent = "Demo fleet loaded."; }
   });
   $("exportCsv").addEventListener("click", function () {
     if (!last) return;
@@ -198,6 +198,7 @@
       if (!out.used) { $("importStatus").textContent = "No laptops or desktops with a usable date were found in " + f.name + "."; return; }
       var mode = document.querySelector('input[name="importMode"]:checked').value;
       fleet = mode === "add" ? fleet.concat(out.fleet) : out.fleet;
+      bar.markOwn();
       renderFleet();
       update();
       var skip = [];
