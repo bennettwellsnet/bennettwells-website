@@ -248,7 +248,9 @@
     return months;
   }
 
-  var api = { DEMO_PLAN: DEMO_PLAN, volume: volume, trend: trend, cleanTemplates: cleanTemplates, TEMPLATES: TEMPLATES, TYPES: TYPES, find: find, dueAt: dueAt, status: status, review: review, summarize: summarize, demo: demo };
+  var DEMO_VERSION = 2; // bump when the demo changes so saved copies of an older demo are replaced
+
+  var api = { DEMO_VERSION: DEMO_VERSION, DEMO_PLAN: DEMO_PLAN, volume: volume, trend: trend, cleanTemplates: cleanTemplates, TEMPLATES: TEMPLATES, TYPES: TYPES, find: find, dueAt: dueAt, status: status, review: review, summarize: summarize, demo: demo };
   root.JML = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
