@@ -17,6 +17,7 @@
   var editing = false;
   var reqs = savedReqs ? savedReqs.filter(valid) : J.demo(Date.now());
   var openIds = {};
+  var PAGE = 20, shown = PAGE;
 
   function valid(r) { return r && J.TEMPLATES[r.type] && !isNaN(Date.parse(r.effective)) && typeof r.name === "string"; }
   function persist() { L.save(KEY, { reqs: reqs, templates: tpls }); }
@@ -107,7 +108,7 @@
       if (s.readyOnDayOne != null) text += L.pct(s.readyOnDayOne) + " of new hires were ready on day one" + (s.avgReadyHours > 0 ? ", and the rest waited " + hours(s.avgReadyHours) + " on average. " : ". ");
       if (s.findings.length) {
         var worst = s.findings.slice().sort(function (a, b) { return b.task.lateBy - a.task.lateBy; })[0];
-        text += "Worst: " + worst.review.req.name + "'s \u201c" + worst.task.def.task.toLowerCase() + "\u201d ran " + hours(worst.task.lateBy) + " past due.";
+        text += "Worst: " + worst.review.req.name + "'s \u201c" + worst.task.def.task + "\u201d ran " + hours(worst.task.lateBy) + " past due.";
       }
     }
     $("verdictHead").textContent = head;
@@ -136,6 +137,26 @@
     });
     L.legend($("typeLegend"), series);
 
+    var vol = J.volume(reqs, now);
+    L.barChart($("volChart"), {
+      labels: vol.map(function (m) { return m.label + (m.future ? "*" : ""); }),
+      series: [
+        { name: "Joiners", color: "#1a3560", values: vol.map(function (m) { return m.Joiner; }) },
+        { name: "Movers", color: "#c9a84c", values: vol.map(function (m) { return m.Mover; }) },
+        { name: "Leavers", color: "#64748b", values: vol.map(function (m) { return m.Leaver; }) }
+      ],
+      integer: true,
+      format: function (v) { return String(Math.round(v)); },
+      height: 230
+    });
+    L.legend($("volLegend"), [{ name: "Joiners", color: "#1a3560" }, { name: "Movers", color: "#c9a84c" }, { name: "Leavers", color: "#64748b" }]);
+    var peak = vol.reduce(function (a, m) { return m.Joiner > a.Joiner ? m : a; }, vol[0]);
+    var quiet = vol.reduce(function (a, m) { return m.Joiner < a.Joiner ? m : a; }, vol[0]);
+    var P = J.DEMO_PLAN, demoMode = window.LabCompany && window.LabCompany.getMode("jml-tracker") === "demo";
+    $("volNote").textContent = (demoMode
+      ? "The demo assumes " + L.pct(P.turnover) + " yearly turnover (" + Math.round(P.people * P.turnover) + " leavers) and " + L.pct(P.hiring) + " hiring (" + Math.round(P.people * P.hiring) + " joiners) at " + L.num(P.people) + " people. Leavers are steady; hiring comes in waves, a January budget wave and new graduates from June to August. "
+      : "") + (peak.Joiner ? "The busiest hiring month here is " + peak.label + " with " + peak.Joiner + " joiners, against " + quiet.Joiner + " in " + quiet.label + ". Order laptops and licenses ahead of the waves, not month by month. " : "") + "* = scheduled, not finished.";
+
     L.barChart($("trendChart"), {
       labels: s.trend.map(function (m) { return m.label + " (" + m.requests + ")"; }),
       series: [{ name: "Tasks on time", color: "#1a3560", values: s.trend.map(function (m) { return m.onTimeRate == null ? 0 : m.onTimeRate * 100; }) }],
@@ -145,11 +166,13 @@
     });
     L.legend($("trendLegend"), [{ name: "Finished tasks done on time", color: "#1a3560" }, { name: "New hires ready on day one (dashed)", color: "#c9a84c" }]);
 
-    $("findings").innerHTML = s.findings.length ? s.findings.map(function (f) {
+    var allFindings = s.findings.slice().sort(function (a, b) { return Date.parse(b.review.req.effective) - Date.parse(a.review.req.effective); });
+    var moreFindings = allFindings.length > 8 ? allFindings.length - 8 : 0;
+    $("findings").innerHTML = allFindings.length ? allFindings.slice(0, 8).map(function (f) {
       var r = f.review.req;
       return '<div class="finding"><span><strong>' + L.esc(r.name) + "</strong> · " + r.type + " · " + L.esc(f.task.def.task) + "</span><span>" +
         pill(STATUS[f.task.status]) + " " + hours(f.task.lateBy) + " past due</span></div>";
-    }).join("") : '<p class="empty">No late access removals. This is what an auditor wants to see.</p>';
+    }).join("") + (moreFindings ? '<p class="hint">And ' + moreFindings + " more, newest first above. The audit log download has all of them.</p>" : "") : '<p class="empty">No late access removals. This is what an auditor wants to see.</p>';
 
     renderBoard(s, now);
     window.LabLinks.render($("related"), "jml-tracker", {});
@@ -166,8 +189,11 @@
     });
     var board = $("board");
     board.textContent = "";
+    var total = list.length;
+    $("moreRow").hidden = total <= shown;
+    $("boardCount").textContent = total > shown ? "Showing " + shown + " of " + L.num(total) : "";
     if (!list.length) { board.innerHTML = '<p class="empty">No requests match.</p>'; return; }
-    list.forEach(function (rv) {
+    list.slice(0, shown).forEach(function (rv) {
       var r = rv.req, d = document.createElement("details");
       d.className = "req";
       if (openIds[r.id]) d.open = true;
@@ -227,8 +253,9 @@
     $("formStatus").textContent = r.type + " request added for " + r.name + ".";
     update();
   });
-  $("fType").addEventListener("change", update);
-  $("fOpen").addEventListener("change", update);
+  $("fType").addEventListener("change", function () { shown = PAGE; update(); });
+  $("fOpen").addEventListener("change", function () { shown = PAGE; update(); });
+  $("showMore").addEventListener("click", function () { shown += PAGE; update(); });
   var bar = window.LabCompany.bar($("demoBar"), {
     tool: "jml-tracker",
     clear: function () { reqs = []; openIds = {}; update(); $("status").textContent = "The board is empty. Add a request on the left."; },

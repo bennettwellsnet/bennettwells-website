@@ -149,53 +149,106 @@
     return out;
   }
 
-  /* Demo requests placed around "now" so the board always has a mix of states. */
+  /*
+   * Demo workforce for Larkspur & Vale (about 1,000 people):
+   * 15% yearly turnover = 150 leavers, fairly steady through the year.
+   * 18% yearly hiring = 180 joiners, in waves: a January budget wave and a
+   * June to August wave of new graduates, quiet in the fall.
+   * About 8% move roles each year.
+   * Index 0 = January.
+   */
+  var DEMO_PLAN = {
+    people: 1000, turnover: 0.15, hiring: 0.18,
+    hires: [22, 10, 12, 8, 10, 30, 28, 20, 16, 8, 6, 10],
+    leavers: [16, 11, 12, 11, 12, 14, 13, 14, 12, 11, 10, 14],
+    movers: [8, 6, 7, 6, 6, 7, 7, 6, 8, 7, 6, 6]
+  };
+
+  function rng(seed) {
+    return function () {
+      seed = (seed + 0x6D2B79F5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  var FIRST = ["Avery", "Blake", "Casey", "Dana", "Elliot", "Fran", "Gabe", "Hana", "Ira", "Jada", "Kai", "Lena", "Milo", "Nia", "Owen", "Pia", "Quinn", "Rosa",
+    "Sam", "Tess", "Uma", "Vic", "Wes", "Xena", "Yara", "Zane", "Ana", "Ben", "Cleo", "Dev", "Eva", "Finn", "Gia", "Hugo", "Iris", "Jon", "Kira", "Leo", "Maya", "Noah"];
+  var LAST = ["Adler", "Brooks", "Chen", "Diaz", "Ellis", "Ford", "Garcia", "Hale", "Ito", "James", "Khan", "Lopez", "Moore", "Nguyen", "Ortiz", "Patel", "Quist",
+    "Reyes", "Shaw", "Tran", "Usman", "Vance", "Walsh", "Young", "Zhou", "Baker", "Cole", "Dunn", "Evans", "Fox", "Grant", "Hayes", "Irwin", "Jordan", "Kim", "Lee", "Mills", "Nash", "Park", "Reed"];
+  var DEPTS = [["Consulting", 55], ["Sales", 10], ["Finance", 8], ["Operations", 8], ["Marketing", 6], ["Engineering", 6], ["HR", 4], ["Legal", 3]];
+
+  /* Demo requests from six months back to 90 days ahead, with tasks done, late or open. */
   function demo(now) {
-    var day = 24 * H;
-    var at = function (daysFromNow, hour) {
-      var d = new Date(now + daysFromNow * day);
-      d.setHours(hour, 0, 0, 0);
-      return d.toISOString();
+    var R = rng(20270101), day = 24 * H, horizon = now + 90 * day;
+    var pick = function (arr) { return arr[Math.floor(R() * arr.length)]; };
+    var dept = function () {
+      var x = R() * 100, acc = 0;
+      for (var i = 0; i < DEPTS.length; i++) { acc += DEPTS[i][1]; if (x < acc) return DEPTS[i][0]; }
+      return "Consulting";
     };
-    var doneAll = function (type, effIso, lateIds, skipIds) {
-      var out = {};
-      (TEMPLATES[type]).forEach(function (t) {
-        if (skipIds && skipIds.indexOf(t.id) >= 0) return;
-        var due = new Date(effIso).getTime() + t.offset * H;
-        var when = lateIds && lateIds[t.id] != null ? due + lateIds[t.id] * H : due - 2 * H;
-        if (when <= now) out[t.id] = new Date(when).toISOString();
-      });
-      return out;
+    var base = new Date(now), list = [], seq = 0, used = {};
+    var name = function () {
+      for (var k = 0; k < 20; k++) { var n = pick(FIRST) + " " + pick(LAST); if (!used[n]) { used[n] = 1; return n; } }
+      return pick(FIRST) + " " + pick(LAST) + " " + (++seq);
     };
-    var list = [
-      { name: "Jordan Reyes", dept: "Finance", type: "Joiner", effective: at(-21, 9) },
-      { name: "Priya Nair", dept: "Consulting", type: "Joiner", effective: at(-10, 9), lateIds: { "j-dev": 30, "j-mfa": 2 } },
-      { name: "Sam Okafor", dept: "Marketing", type: "Joiner", effective: at(3, 9), skip: ["j-acct", "j-lic", "j-grp", "j-dev"] },
-      { name: "Elena Brooks", dept: "Sales", type: "Joiner", effective: at(8, 9) },
-      { name: "Marcus Lee", dept: "Consulting", type: "Mover", effective: at(-14, 9), lateIds: { "m-rem": 96 } },
-      { name: "Hannah Cole", dept: "HR", type: "Mover", effective: at(-2, 9), skip: ["m-rem", "m-lic", "m-ok"] },
-      { name: "David Kim", dept: "Engineering", type: "Leaver", effective: at(-18, 17) },
-      { name: "Rachel Stone", dept: "Sales", type: "Leaver", effective: at(-9, 17), lateIds: { "l-dis": 15, "l-saas": 50 } },
-      { name: "Tom Alvarez", dept: "Operations", type: "Leaver", effective: at(-3, 17), skip: ["l-saas", "l-od", "l-lic", "l-dev"] },
-      { name: "Grace Wu", dept: "Legal", type: "Leaver", effective: at(4, 17) }
-    ];
-    // Five months of closed history, getting better over time, so the trend has a story.
-    var hist = [["Avery Lin", "Finance", "Joiner"], ["Noah Price", "Sales", "Leaver"], ["Maya Ross", "Consulting", "Mover"]];
-    for (var mo = 5; mo >= 1; mo--) {
-      hist.forEach(function (h, j) {
-        var late = {};
-        if (mo >= 4) late[h[2] === "Joiner" ? "j-dev" : h[2] === "Leaver" ? "l-dis" : "m-rem"] = 12 * mo;
-        if (mo >= 3 && j === 0) late["j-mfa"] = 3;
-        if (mo === 5 && h[2] === "Leaver") late["l-saas"] = 30;
-        list.push({ name: h[0].split(" ")[0] + " " + ["Hale", "Park", "Diaz", "Ford", "Shaw"][mo - 1], dept: h[1], type: h[2], effective: at(-30 * mo - 3 * j, h[2] === "Leaver" ? 17 : 9), lateIds: late });
-      });
+    for (var mo = -5; mo <= 3; mo++) {
+      var first = new Date(base.getFullYear(), base.getMonth() + mo, 1);
+      var m = first.getMonth(), daysIn = new Date(first.getFullYear(), m + 1, 0).getDate();
+      var weekdays = [], mondays = [];
+      for (var d = 1; d <= daysIn; d++) {
+        var dt = new Date(first.getFullYear(), m, d), w = dt.getDay();
+        if (w >= 1 && w <= 5) weekdays.push(d);
+        if (w === 1) mondays.push(d);
+      }
+      var add = function (type, dayOfMonth, hour) {
+        var e = new Date(first.getFullYear(), m, dayOfMonth, hour, 0, 0, 0).getTime();
+        if (e > horizon) return;
+        list.push({ type: type, effective: e });
+      };
+      // New hires start on Mondays, and half of each month's class starts together on the first Monday.
+      for (var j = 0; j < DEMO_PLAN.hires[m]; j++) add("Joiner", R() < 0.5 ? mondays[0] : pick(mondays), 9);
+      for (var l = 0; l < DEMO_PLAN.leavers[m]; l++) add("Leaver", R() < 0.45 ? weekdays[weekdays.length - 1] : pick(weekdays), 17);
+      for (var v = 0; v < DEMO_PLAN.movers[m]; v++) add("Mover", pick(mondays), 9);
     }
+    list.sort(function (a, b) { return a.effective - b.effective; });
     return list.map(function (r, i) {
-      return { id: "demo-" + (i + 1), name: r.name, dept: r.dept, type: r.type, effective: r.effective, done: doneAll(r.type, r.effective, r.lateIds, r.skip) };
+      var done = {}, ageMonths = Math.max(0, (now - r.effective) / (30 * day));
+      // The desk improved over the six months: older requests ran late more often.
+      var pLate = 0.03 + 0.035 * Math.min(5, ageMonths);
+      TEMPLATES[r.type].forEach(function (t) {
+        var due = r.effective + t.offset * H;
+        if (due > now) {
+          if (due - now < 7 * day && R() < 0.55) done[t.id] = new Date(Math.min(now, due - (2 + R() * 20) * H)).toISOString();
+          return;
+        }
+        var recent = now - due < 10 * day;
+        if (recent && R() < 0.1) return; // still open: overdue
+        var late = R() < (t.critical ? pLate * 0.6 : pLate);
+        var when = late ? due + (1 + R() * (t.critical ? 20 : 60)) * H : due - (1 + R() * 20) * H;
+        done[t.id] = new Date(Math.min(now, when)).toISOString();
+      });
+      return { id: "demo-" + (i + 1), name: name(), dept: dept(), type: r.type, effective: new Date(r.effective).toISOString(), done: done };
     });
   }
 
-  var api = { trend: trend, cleanTemplates: cleanTemplates, TEMPLATES: TEMPLATES, TYPES: TYPES, find: find, dueAt: dueAt, status: status, review: review, summarize: summarize, demo: demo };
+  /* Requests by month and type: six months back to three ahead. */
+  function volume(reqs, now) {
+    var d = new Date(now), months = [];
+    for (var i = -5; i <= 3; i++) {
+      var m = new Date(d.getFullYear(), d.getMonth() + i, 1);
+      months.push({ key: m.getFullYear() * 12 + m.getMonth(), label: m.toLocaleString("en-US", { month: "short" }), future: i > 0, Joiner: 0, Mover: 0, Leaver: 0 });
+    }
+    reqs.forEach(function (r) {
+      var e = new Date(r.effective), k = e.getFullYear() * 12 + e.getMonth();
+      var b = months.filter(function (x) { return x.key === k; })[0];
+      if (b && b[r.type] != null) b[r.type]++;
+    });
+    return months;
+  }
+
+  var api = { DEMO_PLAN: DEMO_PLAN, volume: volume, trend: trend, cleanTemplates: cleanTemplates, TEMPLATES: TEMPLATES, TYPES: TYPES, find: find, dueAt: dueAt, status: status, review: review, summarize: summarize, demo: demo };
   root.JML = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
