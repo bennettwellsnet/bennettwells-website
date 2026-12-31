@@ -87,15 +87,57 @@
 
   <url>
     <loc>https://bennettwells.net/spacexdemo</loc>
-    <lastmod>2026-07-29</lastmod>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
 
   <url>
-    <loc>https://bennettwells.net/spacexdemo/starship-2026.html</loc>
-    <lastmod>2026-07-29</lastmod>
+    <loc>https://bennettwells.net/spacexdemo/falcon9-2027.html</loc>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bennettwells.net/spacexdemo/starship-2027.html</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bennettwells.net/spacexdemo/falcon-heavy-2027.html</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bennettwells.net/spacexdemo/2026.html</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bennettwells.net/spacexdemo/starship-2026.html</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bennettwells.net/spacexdemo/falcon9-2026.html</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://bennettwells.net/spacexdemo/falcon-heavy-2026.html</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>yearly</changefreq>
     <priority>0.7</priority>
   </url>
 
